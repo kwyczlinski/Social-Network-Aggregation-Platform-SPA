@@ -3,7 +3,7 @@ import "./globals.scss";
 
 export const metadata: Metadata = {
   title: "Social Agregator",
-  description: "Projekt zaliczeniowy",
+  description: "Projekt zaliczeniowy Frontend Development",
 };
 
 export default function RootLayout({
@@ -12,10 +12,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pl">
-      <body>
-        {children}
-      </body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
   );
 }

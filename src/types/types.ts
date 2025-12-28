@@ -16,6 +16,14 @@ export interface User {
 
 export type PostType = "TEXT" | "IMAGE" | "POLL" | "VIDEO";
 
+export interface Group {
+  id: string;
+  name: string;
+  userIds: string[];
+  ownerId: string;
+  isBlocked: boolean;
+}
+
 export interface Post {
   id: string;
   authorId: string;

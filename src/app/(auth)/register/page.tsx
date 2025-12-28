@@ -6,11 +6,12 @@ import * as yup from "yup";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { db } from "@/lib/db";
 
-// Regex for phone validation
+// Regex do veryfikacji numeru telefonu
 const phoneRegExp = /^[+]?[(]?[0-9]{3}[)]?[-\s.]?[0-9]{3}[-\s.]?[0-9]{4,6}$/;
 
-// Define the schema
+// Schemat do veryfikacji formularza
 const schema = yup.object({
   email: yup.string().email("Invalid email").required("Email is required"),
   password: yup
@@ -49,11 +50,11 @@ export default function RegisterPage() {
   } = useForm<RegisterFormData>({
     resolver: yupResolver(schema),
     mode: "onBlur",
-    // keeps values in state even if inputs unmount
+    // zachowuje dane z inputów które nie są renderowane
     shouldUnregister: false,
   });
 
-  // Step 1 Validation: only check email/password before proceeding
+  // Krok 1 veryfikacji, sprawdzenie emaila/hasła przed krokiem 2
   const nextStep = async () => {
     const isValid = await trigger(["email", "password", "confirmPassword"]);
     if (isValid) setStep(2);
@@ -61,12 +62,32 @@ export default function RegisterPage() {
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
-      console.log("Final Data:", data);
-      // Add backend post here
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      // 1. Logowanie danych dla celów debugowania
+      console.log("Rejestracja użytkownika:", data);
+
+      // 2. Wywołanie Twojej metody db.addUser
+      // Przekazujemy dane bezpośrednio z formularza
+      db.addUser({
+        name: data.name,
+        surname: data.surname,
+        email: data.email,
+        password: data.password,
+        dateOfBirth: data.dateOfBirth,
+        phoneNumber: data.phoneNumber,
+        role: "USER",
+        bio: "",
+      });
+
+      // 3. Opcjonalny efekt "ładowania" dla UX
+      await new Promise((resolve) => setTimeout(resolve, 800));
+
+      // 4. Przekierowanie po sukcesie
       router.push("/login");
-    } catch (error) {
-      console.error("Registration Error:", error);
+    } catch (error: any) {
+      // 5. Obsługa błędów (np. "Użytkownik już istnieje")
+      // Tutaj możesz wyświetlić powiadomienie (np. toast lub state błędu)
+      console.error("Registration Error:", error.message);
+      alert(error.message); // Prosty alert, docelowo lepiej użyć np. react-hot-toast
     }
   };
 
@@ -81,14 +102,7 @@ export default function RegisterPage() {
             <p className="error">{errors.email?.message}</p>
 
             <input
-              {...(register("password"),
-              {
-                onBlur: () => {
-                  if (errors.confirmPassword) {
-                    trigger("confirmPassword");
-                  }
-                },
-              })}
+              {...register("password")}
               type="password"
               placeholder="Password"
             />

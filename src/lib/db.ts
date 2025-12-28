@@ -1,40 +1,78 @@
 // Emulacja "bazy danych" w przeglądarce, wykorzystującej localStorage
-// Wszystkie operacje są synchroniczne, ponieważ localStorage jest API synchronicznym
+// Teraz każda "tabela" ma osobny klucz w localStorage
 
-import type { User, Post, UserRole, PostType, Session } from "../types/types";
+import type {
+  User,
+  Post,
+  UserRole,
+  PostType,
+  Session,
+  Group,
+} from "../types/types";
 
-const DB_KEY = "social_aggregator_db";
-
-// Rozszerzony schemat danych w localStorage (jako JSON):
-// {
-//   users: UserWithDbFields[],
-//   sessions: Session[],
-//   posts: Post[]
-// }
+// Klucze localStorage dla różnych encji
+const USERS_KEY = "social_aggregator_users";
+const POSTS_KEY = "social_aggregator_posts";
+const SESSIONS_KEY = "social_aggregator_sessions";
+const GROUPS_KEY = "social_aggregator_groups";
 
 type UserWithDbFields = User & {
-  password: string; // niebezpieczne do przyszłej zmiany
+  password: string; // niezabezpieczone, do przyszłej zmiany
 };
 
-type DBData = {
-  users: UserWithDbFields[];
-  sessions: Session[];
-  posts: Post[];
-};
+// ---- Pomocnicze funkcje ----
 
-function loadDB(): DBData {
-  const data = localStorage.getItem(DB_KEY);
+function loadUsers(): UserWithDbFields[] {
+  const data = localStorage.getItem(USERS_KEY);
   if (!data) {
-    // Jeśli brak danych, zainicjalizuj pustą bazę
-    const empty: DBData = { users: [], sessions: [], posts: [] };
-    localStorage.setItem(DB_KEY, JSON.stringify(empty));
-    return empty;
+    localStorage.setItem(USERS_KEY, JSON.stringify([]));
+    return [];
   }
   return JSON.parse(data);
 }
 
-function saveDB(db: DBData) {
-  localStorage.setItem(DB_KEY, JSON.stringify(db));
+function saveUsers(users: UserWithDbFields[]) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+function loadPosts(): Post[] {
+  const data = localStorage.getItem(POSTS_KEY);
+  if (!data) {
+    localStorage.setItem(POSTS_KEY, JSON.stringify([]));
+    return [];
+  }
+  return JSON.parse(data);
+}
+
+function savePosts(posts: Post[]) {
+  localStorage.setItem(POSTS_KEY, JSON.stringify(posts));
+}
+
+function loadSessions(): Session[] {
+  const data = localStorage.getItem(SESSIONS_KEY);
+  if (!data) {
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([]));
+    return [];
+  }
+  return JSON.parse(data);
+}
+
+function saveSessions(sessions: Session[]) {
+  localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+}
+
+// ----- NOWE: Grupy -----
+function loadGroups(): Group[] {
+  const data = localStorage.getItem(GROUPS_KEY);
+  if (!data) {
+    localStorage.setItem(GROUPS_KEY, JSON.stringify([]));
+    return [];
+  }
+  return JSON.parse(data);
+}
+
+function saveGroups(groups: Group[]) {
+  localStorage.setItem(GROUPS_KEY, JSON.stringify(groups));
 }
 
 // Generuje unikalny id (podstawowy sposób)
@@ -44,15 +82,159 @@ function generateId(): string {
 
 // Pomocnicza funkcja: Z tokenu (sesji) wyciągnij użytkownika
 function getUserIdFromSession(token: string): string | undefined {
-  const dbData = loadDB();
-  const session = dbData.sessions.find((s) => s.token === token);
+  const sessions = loadSessions();
+  const session = sessions.find((s) => s.token === token);
   return session?.userId;
+}
+
+// Pomocnicza: Pobierz użytkownika wraz z rolą na podstawie sesji
+function getActiveUserWithRole(token: string): UserWithDbFields | undefined {
+  const users = loadUsers();
+  const userId = getUserIdFromSession(token);
+  if (!userId) return undefined;
+  return users.find((u) => u.id === userId);
 }
 
 // API publiczne
 
 export const db = {
-  // Dodaj użytkownika - wszystkie możliwe dane
+  // --- GROUP CRUD START ---
+
+  addGroup: ({
+    token,
+    name,
+    userIds = undefined,
+  }: {
+    token: string;
+    name: string;
+    userIds?: string[];
+  }): Group => {
+    const groups = loadGroups();
+    const userId = getUserIdFromSession(token);
+    if (!userId)
+      throw new Error("Nie znaleziono aktywnej sesji. Zaloguj się ponownie.");
+    if (groups.find((g) => g.name === name)) {
+      throw new Error("Grupa o takiej nazwie już istnieje");
+    }
+    const group: Group = {
+      id: generateId(),
+      name,
+      ownerId: userId,
+      userIds:
+        userIds && userIds.length
+          ? Array.from(new Set(userIds.concat(userId)))
+          : [userId],
+      isBlocked: false,
+    };
+    groups.push(group);
+    saveGroups(groups);
+    return group;
+  },
+
+  patchGroup: ({
+    token,
+    groupId,
+    name,
+  }: {
+    token: string;
+    groupId: string;
+    name?: string;
+  }): Group => {
+    const groups = loadGroups();
+    const userId = getUserIdFromSession(token);
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) throw new Error("Nie znaleziono grupy");
+    // only owner can update (or modify the logic here as appropriate)
+    if (group.ownerId !== userId) {
+      throw new Error("Tylko właściciel grupy może ją edytować");
+    }
+    if (typeof name === "string" && name.length > 0) {
+      group.name = name;
+    }
+    saveGroups(groups);
+    return group;
+  },
+
+  removeGroup: ({ token, groupId }: { token: string; groupId: string }) => {
+    const groups = loadGroups();
+    const userId = getUserIdFromSession(token);
+    const index = groups.findIndex((g) => g.id === groupId);
+    if (index === -1) throw new Error("Nie znaleziono grupy");
+    const group = groups[index];
+    // Only owner can remove
+    if (group.ownerId !== userId) {
+      throw new Error("Tylko właściciel grupy może ją usunąć");
+    }
+    groups.splice(index, 1);
+    saveGroups(groups);
+  },
+
+  // --- Nowa funkcja: Blokuj/odblokuj grupę ---
+  setGroupBlocked: ({
+    token,
+    groupId,
+    isBlocked,
+  }: {
+    token: string;
+    groupId: string;
+    isBlocked: boolean;
+  }) => {
+    const groups = loadGroups();
+    const user = getActiveUserWithRole(token);
+    if (!user)
+      throw new Error("Nie znaleziono aktywnej sesji. Zaloguj się ponownie.");
+    if (user.role !== "ADMIN")
+      throw new Error("Tylko administrator może blokować grupy");
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) throw new Error("Nie znaleziono grupy");
+    group.isBlocked = !!isBlocked;
+    saveGroups(groups);
+    return group;
+  },
+
+  getGroup: (id: string): Group | undefined => {
+    const groups = loadGroups();
+    return groups.find((g) => g.id === id);
+  },
+
+  getGroups: (): Group[] => {
+    return loadGroups();
+  },
+
+  joinGroup: ({ token, groupId }: { token: string; groupId: string }) => {
+    const groups = loadGroups();
+    const userId = getUserIdFromSession(token);
+    if (!userId)
+      throw new Error("Nie znaleziono aktywnej sesji. Zaloguj się ponownie.");
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) throw new Error("Nie znaleziono grupy");
+    if (group.isBlocked) throw new Error("Grupa jest zablokowana");
+    if (!group.userIds.includes(userId)) {
+      group.userIds.push(userId);
+      saveGroups(groups);
+    }
+    return group;
+  },
+
+  leaveGroup: ({ token, groupId }: { token: string; groupId: string }) => {
+    const groups = loadGroups();
+    const userId = getUserIdFromSession(token);
+    if (!userId)
+      throw new Error("Nie znaleziono aktywnej sesji. Zaloguj się ponownie.");
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) throw new Error("Nie znaleziono grupy");
+    if (group.isBlocked) throw new Error("Grupa jest zablokowana");
+    // owner cannot leave their own group (or implement as needed)
+    if (group.ownerId === userId) {
+      throw new Error("Właściciel nie może opuścić własnej grupy");
+    }
+    group.userIds = group.userIds.filter((id) => id !== userId);
+    saveGroups(groups);
+    return group;
+  },
+
+  // --- GROUP CRUD END ---
+
   addUser: ({
     name,
     surname,
@@ -64,7 +246,7 @@ export const db = {
     bio,
   }: {
     name: string;
-    surname?: string;
+    surname: string;
     password: string;
     email?: string;
     dateOfBirth?: string;
@@ -72,14 +254,18 @@ export const db = {
     role?: UserRole;
     bio?: string;
   }): UserWithDbFields => {
-    const dbData = loadDB();
-    // Check for existence: user is unique by name+surname combination
+    const users = loadUsers();
+    // Check for existence: user is unique by email and/or phone number
     if (
-      dbData.users.find(
-        (u) => u.name === name && (u.surname || "") === (surname || "")
+      users.find(
+        (u) =>
+          (email && u.email && u.email === email) ||
+          (phoneNumber && u.phoneNumber && u.phoneNumber === phoneNumber)
       )
     ) {
-      throw new Error("Użytkownik już istnieje");
+      throw new Error(
+        "Użytkownik o podanym adresie email lub numerze telefonu już istnieje"
+      );
     }
     const user: UserWithDbFields = {
       id: generateId(),
@@ -95,22 +281,21 @@ export const db = {
       isBlocked: false,
       bio,
     };
-    dbData.users.push(user);
-    saveDB(dbData);
+    users.push(user);
+    saveUsers(users);
     return user;
   },
 
   // Aktualizuj wybrane dane użytkownika ("patch")
-  // token: string (session token), updates: Partial<Omit<UserWithDbFields, "id" | "password">>
   patchUser: (
     token: string,
     updates: Partial<Omit<UserWithDbFields, "id" | "password">>
   ): UserWithDbFields => {
-    const dbData = loadDB();
+    const users = loadUsers();
     const userId = getUserIdFromSession(token);
     if (!userId)
       throw new Error("Nie znaleziono aktywnej sesji. Zaloguj się ponownie.");
-    const user = dbData.users.find((u) => u.id === userId);
+    const user = users.find((u) => u.id === userId);
     if (!user) throw new Error("Nie znaleziono użytkownika");
 
     // Omijamy edycję id, password
@@ -132,34 +317,30 @@ export const db = {
       }
     });
 
-    saveDB(dbData);
+    saveUsers(users);
     return user;
   },
 
-  // Wygeneruj sesję/logowanie
+  // Wygeneruj sesję/logowanie - teraz logowanie po email i haśle
   createSession: ({
-    name,
-    surname,
+    email,
     password,
   }: {
-    name: string;
-    surname?: string;
+    email: string;
     password: string;
   }): string => {
-    const dbData = loadDB();
-    const user = dbData.users.find(
-      (u) =>
-        u.name === name &&
-        (u.surname || "") === (surname || "") &&
-        u.password === password
+    const users = loadUsers();
+    const sessions = loadSessions();
+    const user = users.find(
+      (u) => u.email === email && u.password === password
     );
     if (!user) {
       throw new Error("Błędny login lub hasło");
     }
     if (user.isBlocked) throw new Error("Konto zablokowane");
     const token = generateId();
-    dbData.sessions.push({ token, userId: user.id });
-    saveDB(dbData);
+    sessions.push({ token, userId: user.id });
+    saveSessions(sessions);
     return token;
   },
 
@@ -177,11 +358,12 @@ export const db = {
     pollOptions?: { id: string; label: string; votes: string[] }[];
     isPublic?: boolean;
   }): Post => {
-    const dbData = loadDB();
+    const posts = loadPosts();
+    const users = loadUsers();
     const userId = getUserIdFromSession(token);
     if (!userId)
       throw new Error("Nie znaleziono aktywnej sesji. Zaloguj się ponownie.");
-    const user = dbData.users.find((u) => u.id === userId);
+    const user = users.find((u) => u.id === userId);
     if (!user) throw new Error("Nie znaleziono użytkownika");
     const post: Post = {
       id: generateId(),
@@ -195,8 +377,8 @@ export const db = {
       isPublic,
       comments: [],
     };
-    dbData.posts.push(post);
-    saveDB(dbData);
+    posts.push(post);
+    savePosts(posts);
     return post;
   },
 
@@ -212,12 +394,12 @@ export const db = {
     type: "friend" | "observe";
     action: "add" | "remove";
   }) => {
-    const dbData = loadDB();
+    const users = loadUsers();
     const userId = getUserIdFromSession(token);
     if (!userId)
       throw new Error("Nie znaleziono aktywnej sesji. Zaloguj się ponownie.");
-    const user = dbData.users.find((u) => u.id === userId);
-    const target = dbData.users.find((u) => u.id === targetId);
+    const user = users.find((u) => u.id === userId);
+    const target = users.find((u) => u.id === targetId);
     if (!user || !target) throw new Error("Nie znaleziono użytkownika");
 
     if (type === "friend") {
@@ -231,7 +413,7 @@ export const db = {
       if (action === "remove")
         user.observedIds = arr.filter((id) => id !== targetId);
     }
-    saveDB(dbData);
+    saveUsers(users);
     return user;
   },
 
@@ -245,17 +427,17 @@ export const db = {
     postId: string;
     action: "like" | "unlike";
   }) => {
-    const dbData = loadDB();
+    const posts = loadPosts();
     const userId = getUserIdFromSession(token);
     if (!userId)
       throw new Error("Nie znaleziono aktywnej sesji. Zaloguj się ponownie.");
-    const post = dbData.posts.find((p) => p.id === postId);
+    const post = posts.find((p) => p.id === postId);
     if (!post) throw new Error("Nie znaleziono posta");
     if (action === "like" && !post.likes.includes(userId))
       post.likes.push(userId);
     if (action === "unlike")
       post.likes = post.likes.filter((id) => id !== userId);
-    saveDB(dbData);
+    savePosts(posts);
     return post;
   },
 
@@ -269,18 +451,18 @@ export const db = {
     postId: string;
     content: string;
   }) => {
-    const dbData = loadDB();
+    const posts = loadPosts();
     const userId = getUserIdFromSession(token);
     if (!userId)
       throw new Error("Nie znaleziono aktywnej sesji. Zaloguj się ponownie.");
-    const post = dbData.posts.find((p) => p.id === postId);
+    const post = posts.find((p) => p.id === postId);
     if (!post) throw new Error("Nie znaleziono posta");
     post.comments.push({
       userId,
       content,
       date: new Date().toISOString(),
     });
-    saveDB(dbData);
+    savePosts(posts);
     return post;
   },
 
@@ -292,11 +474,11 @@ export const db = {
     postId: string;
     isPublic: boolean;
   }) => {
-    const dbData = loadDB();
-    const post = dbData.posts.find((p) => p.id === postId);
+    const posts = loadPosts();
+    const post = posts.find((p) => p.id === postId);
     if (!post) throw new Error("Nie znaleziono posta");
     post.isPublic = !!isPublic;
-    saveDB(dbData);
+    savePosts(posts);
     return post;
   },
 
@@ -308,11 +490,11 @@ export const db = {
     userId: string;
     isBlocked: boolean;
   }) => {
-    const dbData = loadDB();
-    const user = dbData.users.find((u) => u.id === userId);
+    const users = loadUsers();
+    const user = users.find((u) => u.id === userId);
     if (!user) throw new Error("Nie znaleziono użytkownika");
     user.isBlocked = !!isBlocked;
-    saveDB(dbData);
+    saveUsers(users);
     return user;
   },
 
@@ -324,35 +506,35 @@ export const db = {
     postId: string;
     isBlocked: boolean;
   }) => {
-    const dbData = loadDB();
-    const post = dbData.posts.find((p) => p.id === postId);
+    const posts = loadPosts();
+    const post = posts.find((p) => p.id === postId);
     if (!post) throw new Error("Nie znaleziono posta");
     post.isBlocked = !!isBlocked;
-    saveDB(dbData);
+    savePosts(posts);
     return post;
   },
 
   getUser: (id: string): UserWithDbFields | undefined => {
-    const dbData = loadDB();
-    return dbData.users.find((u) => u.id === id);
+    const users = loadUsers();
+    return users.find((u) => u.id === id);
   },
 
   getPost: (id: string): Post | undefined => {
-    const dbData = loadDB();
-    return dbData.posts.find((p) => p.id === id);
+    const posts = loadPosts();
+    return posts.find((p) => p.id === id);
   },
 
   getPosts: (): Post[] => {
-    const dbData = loadDB();
-    return dbData.posts;
+    return loadPosts();
   },
 
   // Funkcja wyszukiwania użytkowników po imieniu lub nazwisku zaczynającym się od query (case-insensitive)
   searchUsers: (query: string): UserWithDbFields[] => {
-    const dbData = loadDB();
+    const users = loadUsers();
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return [];
-    return dbData.users.filter((u) => {
+    return users.filter((u) => {
+      if (u.isBlocked) return false;
       const name = u.name.toLowerCase();
       const surname = (u.surname || "").toLowerCase();
       return (
@@ -361,15 +543,37 @@ export const db = {
     });
   },
 
+  // Funkcja wyszukiwania grup po nazwie zaczynającej się od query (case-insensitive)
+  searchGroups: (query: string): Group[] => {
+    const groups = loadGroups();
+    const normalizedQuery = query.trim().toLowerCase();
+    if (!normalizedQuery) return [];
+    return groups.filter((g) => {
+      if (g.isBlocked) return false;
+      const name = g.name.toLowerCase();
+      return name.startsWith(normalizedQuery);
+    });
+  },
+
   // Usuwanie sesji
   removeSession: (token: string) => {
-    const dbData = loadDB();
-    dbData.sessions = dbData.sessions.filter((s) => s.token !== token);
-    saveDB(dbData);
+    const sessions = loadSessions();
+    const newSessions = sessions.filter((s) => s.token !== token);
+    saveSessions(newSessions);
+  },
+
+  // --- Nowa funkcja: walidacja tokena sesji ---
+  validateSessionToken: (token: string): boolean => {
+    if (!token) return false;
+    const sessions = loadSessions();
+    return sessions.some((s) => s.token === token);
   },
 
   // Czyszczenie całej bazy - testy/dev
   clear: () => {
-    localStorage.removeItem(DB_KEY);
+    localStorage.removeItem(USERS_KEY);
+    localStorage.removeItem(POSTS_KEY);
+    localStorage.removeItem(SESSIONS_KEY);
+    localStorage.removeItem(GROUPS_KEY);
   },
 };

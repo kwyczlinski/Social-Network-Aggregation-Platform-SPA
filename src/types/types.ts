@@ -9,6 +9,8 @@ export interface User {
   phoneNumber?: string;
   role: UserRole;
   friendIds: string[];
+  observedIds: string[];
+  isBlocked: boolean;
   bio?: string;
 }
 
@@ -18,9 +20,12 @@ export interface Post {
   id: string;
   authorId: string;
   type: PostType;
+  isPublic: boolean;
+  isBlocked: boolean;
   content: string; // Tekst posta, URL do obrazka lub filmu
   pollOptions?: { id: string; label: string; votes: string[] }[]; // ID userów w votes
   likes: string[]; // Tablica ID userów (Optimistic UI)
+  comments: { userId: string; content: string; date: string }[];
   createdAt: number; // Timestamp (łatwiejsze do sortowania niż Date)
 }
 
@@ -36,4 +41,9 @@ export interface Conversation {
   participantIds: string[];
   messages: ChatMessage[];
   lastMessageTimestamp: number;
+}
+
+export interface Session {
+  token: string;
+  userId: string;
 }

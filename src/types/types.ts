@@ -52,6 +52,16 @@ export interface Conversation {
 }
 
 export interface Session {
-  token: string;
+  session_token: string;
   userId: string;
+}
+
+export interface Notification {
+  id: string;
+  recipientId: string; // ID użytkownika, który otrzyma powiadomienie
+  actorId: string; // ID użytkownika, który wywołał akcję (np. skomentował)
+  message: string;
+  type: "comment" | "like" | "group_invite" | "friend_invite";
+  isRead: boolean;
+  createdAt: number;
 }

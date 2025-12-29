@@ -1,22 +1,27 @@
-"use client";
-
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { db } from "@/lib/db";
+import { useUserCtx } from "@/contexts/UserContext";
+import { Spinner } from "@/components/Spinner";
+import { toast } from "react-toastify";
 
 export function GuestGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const { session_token, isLoading } = useUserCtx();
 
   useEffect(() => {
-    const session_token = localStorage.getItem("session_token");
-    const is_valid_session_token: boolean = session_token
-      ? db.validateSessionToken(session_token)
-      : false;
+    if (isLoading) return;
 
-    if (is_valid_session_token) {
+    if (session_token) {
+      toast.info("Logged in", {
+        autoClose: 500,
+        hideProgressBar: true,
+        toastId: "guest-guard",
+      });
       router.push("/");
     }
-  }, [router]);
+  }, [session_token, isLoading, router]);
 
-  return <>{children}</>;
+  if (isLoading) return <Spinner />;
+
+  return !session_token ? <>{children}</> : null;
 }

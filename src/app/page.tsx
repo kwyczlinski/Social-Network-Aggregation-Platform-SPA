@@ -1,17 +1,23 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { AuthGuard } from "@/components/providers/AuthGuard";
+import { LoginGuard } from "@/components/providers/LoginGuard";
+import { Navbar } from "@/components/Navbar/Navbar";
+import { useUserCtx } from "@/contexts/UserContext";
+import { db } from "@/lib/db";
 
 export default function Home() {
-  const router = useRouter();
+  const { session_token } = useUserCtx();
+  const userId = db.getUserIdFromSession(session_token);
+  const user = db.getUser(userId);
 
   return (
-    <AuthGuard>
+    <LoginGuard>
       <main>
-        <h1>Witaj w aplikacji!</h1>
+        <Navbar />
+        <h1>{`Witaj w aplikacji! ${user?.name} ${user?.surname}`}</h1>
         {/* Reszta Twojej strony głównej */}
       </main>
-    </AuthGuard>
+    </LoginGuard>
   );
 }

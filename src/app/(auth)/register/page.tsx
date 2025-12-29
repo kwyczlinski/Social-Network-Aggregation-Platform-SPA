@@ -7,6 +7,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { db } from "@/lib/db";
+import { toast } from "react-toastify";
+import { ThemeToggle } from "@/components/Navbar/ThemeToggle";
+// import { DarkModeButton } from "@/components/Navbar/ThemeToggle";
 
 // Regex do veryfikacji numeru telefonu
 const phoneRegExp = /^[+]?[(]?[0-9]{3}[)]?[-\s.]?[0-9]{3}[-\s.]?[0-9]{4,6}$/;
@@ -46,6 +49,7 @@ export default function RegisterPage() {
     register,
     handleSubmit,
     trigger,
+    getValues,
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: yupResolver(schema),
@@ -57,16 +61,27 @@ export default function RegisterPage() {
   // Krok 1 veryfikacji, sprawdzenie emaila/hasła przed krokiem 2
   const nextStep = async () => {
     const isValid = await trigger(["email", "password", "confirmPassword"]);
-    if (isValid) setStep(2);
+    if (!isValid) {
+      toast.error("Verify typed in data", {
+        autoClose: 1000,
+        hideProgressBar: false,
+      });
+      return;
+    }
+
+    const currentEmail = getValues("email");
+    const isFree = !db.isEmailUsed(currentEmail);
+
+    !isFree
+      ? toast.error("Email is already used", {
+          autoClose: 1000,
+          hideProgressBar: false,
+        })
+      : setStep(2);
   };
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
-      // 1. Logowanie danych dla celów debugowania
-      console.log("Rejestracja użytkownika:", data);
-
-      // 2. Wywołanie Twojej metody db.addUser
-      // Przekazujemy dane bezpośrednio z formularza
       db.addUser({
         name: data.name,
         surname: data.surname,
@@ -78,76 +93,78 @@ export default function RegisterPage() {
         bio: "",
       });
 
-      // 3. Opcjonalny efekt "ładowania" dla UX
+      // UX server simulation
       await new Promise((resolve) => setTimeout(resolve, 800));
 
-      // 4. Przekierowanie po sukcesie
       router.push("/login");
     } catch (error: any) {
-      // 5. Obsługa błędów (np. "Użytkownik już istnieje")
-      // Tutaj możesz wyświetlić powiadomienie (np. toast lub state błędu)
-      console.error("Registration Error:", error.message);
-      alert(error.message); // Prosty alert, docelowo lepiej użyć np. react-hot-toast
+      toast.error("Registration error try again later", {
+        autoClose: 1000,
+        hideProgressBar: false,
+      });
     }
   };
 
   return (
-    <div className="registration-container">
-      <h2>Create Account - Step {step} of 2</h2>
+    <div>
+      <ThemeToggle />
+      <div className="registration-container">
+        <h2>Create Account - Step {step} of 2</h2>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
-        {step === 1 && (
-          <div className="step-one">
-            <input {...register("email")} type="email" placeholder="Email" />
-            <p className="error">{errors.email?.message}</p>
+        <form onSubmit={handleSubmit(onSubmit)}>
+          {step === 1 && (
+            <div className="step-one">
+              <input {...register("email")} type="email" placeholder="Email" />
+              <p className="error">{errors.email?.message}</p>
 
-            <input
-              {...register("password")}
-              type="password"
-              placeholder="Password"
-            />
-            <p className="error">{errors.password?.message}</p>
+              <input
+                {...register("password")}
+                type="password"
+                placeholder="Password"
+              />
+              <p className="error">{errors.password?.message}</p>
 
-            <input
-              {...register("confirmPassword")}
-              type="password"
-              placeholder="Confirm Password"
-            />
-            <p className="error">{errors.confirmPassword?.message}</p>
+              <input
+                {...register("confirmPassword")}
+                type="password"
+                placeholder="Confirm Password"
+              />
+              <p className="error">{errors.confirmPassword?.message}</p>
 
-            <button type="button" onClick={nextStep}>
-              Next Step
-            </button>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="step-two">
-            <input {...register("name")} placeholder="Name" />
-            <p className="error">{errors.name?.message}</p>
-
-            <input {...register("surname")} placeholder="Surname" />
-            <p className="error">{errors.surname?.message}</p>
-
-            <input {...register("dateOfBirth")} type="date" />
-            <p className="error">{errors.dateOfBirth?.message}</p>
-
-            <input {...register("phoneNumber")} placeholder="Phone Number" />
-            <p className="error">{errors.phoneNumber?.message}</p>
-
-            <div className="button-group">
-              <button type="button" onClick={() => setStep(1)}>
-                Back
+              <button type="button" onClick={nextStep}>
+                Next Step
               </button>
-              <button type="submit">Complete Registration</button>
             </div>
-          </div>
-        )}
-      </form>
+          )}
 
-      <p>
-        Already have an account? <Link href="/login">Login</Link>
-      </p>
+          {step === 2 && (
+            <div className="step-two">
+              <input {...register("name")} placeholder="Name" />
+              <p className="error">{errors.name?.message}</p>
+
+              <input {...register("surname")} placeholder="Surname" />
+              <p className="error">{errors.surname?.message}</p>
+
+              <input {...register("dateOfBirth")} type="date" />
+              <p className="error">{errors.dateOfBirth?.message}</p>
+
+              <input {...register("phoneNumber")} placeholder="Phone Number" />
+              <p className="error">{errors.phoneNumber?.message}</p>
+
+              <div className="button-group">
+                <button type="button" onClick={() => setStep(1)}>
+                  Back
+                </button>
+                <button type="submit">Complete Registration</button>
+              </div>
+            </div>
+          )}
+        </form>
+
+        <p>
+          Already have an account? <Link href="/login">Login</Link>
+        </p>
+      </div>
     </div>
   );
 }

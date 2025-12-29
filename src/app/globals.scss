@@ -1,14 +1,21 @@
 @import "tailwindcss";
 
-@layer base {
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-  }
+:root {
+  --theme-bg: #ffffff;
+  --theme-fg: #18181c;
+}
 
+[data-theme="dark"] {
+  --theme-bg: #18181c;
+  --theme-fg: #ffffff;
+}
+
+@layer base {
   body {
+    background-color: var(--theme-bg);
+    color: var(--theme-fg);
     min-height: 100vh;
-    font-family: sans-serif; // Najprostszy systemowy font
+    margin: 0;
+    font-family: sans-serif;
   }
 }

@@ -7,6 +7,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { db } from "@/lib/db";
 import { GuestGuard } from "@/components/providers/GuestGuard";
+import { toast } from "react-toastify";
+import { useUserCtx } from "@/contexts/UserContext";
+import { ThemeToggle } from "@/components/Navbar/ThemeToggle";
+// import { DarkModeButton } from "@/components/Navbar/ThemeToggle";
 
 interface LoginFormData {
   email: string;
@@ -25,6 +29,7 @@ const schema = yup
 
 export default function LoginPage() {
   const router = useRouter();
+  const userCtx = useUserCtx();
 
   const {
     register,
@@ -36,24 +41,30 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      const local_session_token = localStorage.getItem("session_token");
-      if (local_session_token) db.removeSession(local_session_token);
+      const [session_token, userId] = db.createSession(data);
 
-      const session_token = db.createSession(data);
       localStorage.setItem("session_token", session_token);
+
+      userCtx.setUser({ session_token, userId });
+
+      toast.success("Logged in succesfully", {
+        autoClose: 1000,
+        hideProgressBar: false,
+        toastId: "guest-guard",
+      });
       router.push("/");
     } catch (error) {
-      console.error("Błąd logowania:", error);
-      // Tutaj możesz dodać obsługę błędu, np. wyświetlenie komunikatu dla użytkownika
+      toast.error("Błąd logowania");
     }
   };
 
   const onError = (errors: FieldErrors<LoginFormData>) => {
-    console.log("Walidacja nie przeszła:", errors);
+    toast.error("Wrong email or password");
   };
 
   return (
     <GuestGuard>
+      <ThemeToggle />
       <form onSubmit={handleSubmit(onSubmit, onError)}>
         <input {...register("email")} placeholder="Email" />
         <p>{errors.email?.message}</p>

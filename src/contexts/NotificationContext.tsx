@@ -3,7 +3,6 @@ import { createContext, useEffect, useState, ReactNode, use } from "react";
 import { db } from "@/lib/db";
 import { Notification } from "@/types/types";
 import { useUserCtx } from "@/contexts/UserContext";
-import { UNDERSCORE_NOT_FOUND_ROUTE } from "next/dist/shared/lib/entry-constants";
 
 type NotifContextType = {
   notifications: Notification[];

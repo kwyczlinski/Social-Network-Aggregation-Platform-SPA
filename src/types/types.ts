@@ -16,14 +16,6 @@ export interface User {
 
 export type PostType = "TEXT" | "IMAGE" | "POLL" | "VIDEO";
 
-export interface Group {
-  id: string;
-  name: string;
-  userIds: string[];
-  ownerId: string;
-  isBlocked: boolean;
-}
-
 export interface Post {
   id: string;
   authorId: string;
@@ -33,8 +25,13 @@ export interface Post {
   content: string; // Tekst posta, URL do obrazka lub filmu
   pollOptions?: { id: string; label: string; votes: string[] }[]; // ID userów w votes
   likes: string[]; // Tablica ID userów (Optimistic UI)
-  comments: { userId: string; content: string; date: string }[];
-  createdAt: number; // Timestamp (łatwiejsze do sortowania niż Date)
+  comments: {
+    id: string;
+    userId: string;
+    content: string;
+    date: string;
+  }[];
+  createdAt: number;
 }
 
 export interface ChatMessage {
@@ -58,8 +55,8 @@ export interface Session {
 
 export interface Notification {
   id: string;
-  recipientId: string; // ID użytkownika, który otrzyma powiadomienie
-  actorId: string; // ID użytkownika, który wywołał akcję (np. skomentował)
+  recipientId: string;
+  actorId: string;
   message: string;
   type: "comment" | "like" | "group_invite" | "friend_invite";
   isRead: boolean;

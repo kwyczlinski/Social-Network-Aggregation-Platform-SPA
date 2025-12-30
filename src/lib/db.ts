@@ -6,7 +6,6 @@ import type {
   UserRole,
   PostType,
   Session,
-  Group,
   Notification,
 } from "@/types/types";
 
@@ -14,18 +13,15 @@ import type {
 const USERS_KEY = "social_aggregator_users";
 const POSTS_KEY = "social_aggregator_posts";
 const SESSIONS_KEY = "social_aggregator_sessions";
-const GROUPS_KEY = "social_aggregator_groups";
 const NOTIFICATIONS_KEY = "social_aggregator_notifications";
 
 // dodawanie pustych localStorage
 if (typeof window !== "undefined") {
-  [USERS_KEY, POSTS_KEY, SESSIONS_KEY, GROUPS_KEY, NOTIFICATIONS_KEY].forEach(
-    (key) => {
-      if (!localStorage.getItem(key)) {
-        localStorage.setItem(key, JSON.stringify([]));
-      }
+  [USERS_KEY, POSTS_KEY, SESSIONS_KEY, NOTIFICATIONS_KEY].forEach((key) => {
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(key, JSON.stringify([]));
     }
-  );
+  });
 }
 
 type UserWithPassword = User & {
@@ -55,7 +51,7 @@ const createStore = <T>(key: string) => ({
 });
 
 const UserStore = createStore<UserWithPassword>(USERS_KEY);
-const GroupStore = createStore<Group>(GROUPS_KEY);
+// Group logic removed
 const PostStore = createStore<Post>(POSTS_KEY);
 const SessionStore = createStore<Session>(SESSIONS_KEY);
 const NotificationStore = createStore<Notification>(NOTIFICATIONS_KEY);
@@ -121,129 +117,6 @@ const toggleBlock = <T extends { isBlocked: boolean }>(
 // ---- API ----
 
 export const db = {
-  addGroup: ({
-    session_token,
-    name,
-    userIds = undefined,
-  }: {
-    session_token: string;
-    name: string;
-    userIds?: string[];
-  }): Group => {
-    const groups = GroupStore.load();
-    const userId = auth.getUserId(session_token);
-
-    if (groups.find((g) => g.name === name)) {
-      throw new Error("Grupa o takiej nazwie już istnieje");
-    }
-    const group: Group = {
-      id: generateId(),
-      name,
-      ownerId: userId,
-      userIds:
-        userIds && userIds.length
-          ? Array.from(new Set(userIds.concat(userId)))
-          : [userId],
-      isBlocked: false,
-    };
-    groups.push(group);
-    GroupStore.save(groups);
-    return group;
-  },
-
-  patchGroup: ({
-    session_token,
-    groupId,
-    name,
-  }: {
-    session_token: string;
-    groupId: string;
-    name?: string;
-  }): Group => {
-    const userId = auth.getUserId(session_token);
-    return GroupStore.updateItem(groupId, (group) => {
-      auth.ensureOwner(group, userId);
-      if (typeof name === "string" && name.length > 0) {
-        group.name = name;
-      }
-    });
-  },
-
-  removeGroup: ({
-    session_token,
-    groupId,
-  }: {
-    session_token: string;
-    groupId: string;
-  }) => {
-    const userId = auth.getUserId(session_token);
-    const groups = GroupStore.load();
-    const index = groups.findIndex((g) => g.id === groupId);
-    if (index === -1) throw new Error("Nie znaleziono grupy");
-    auth.ensureOwner(groups[index], userId);
-
-    groups.splice(index, 1);
-    GroupStore.save(groups);
-  },
-
-  setGroupBlocked: ({
-    session_token,
-    groupId,
-    isBlocked,
-  }: {
-    session_token: string;
-    groupId: string;
-    isBlocked: boolean;
-  }) => {
-    const user = getActiveUserWithRole(session_token);
-    if (!user)
-      throw new Error("Nie znaleziono aktywnej sesji. Zaloguj się ponownie.");
-    if (user.role !== "ADMIN")
-      throw new Error("Tylko administrator może blokować grupy");
-    return toggleBlock(GroupStore, groupId, isBlocked);
-  },
-
-  getGroup: (id: string): Group | undefined => {
-    return GroupStore.load().find((g) => g.id === id);
-  },
-
-  getGroups: (): Group[] => {
-    return GroupStore.load();
-  },
-
-  joinGroup: ({
-    session_token,
-    groupId,
-  }: {
-    session_token: string;
-    groupId: string;
-  }) => {
-    const userId = auth.getUserId(session_token);
-    return GroupStore.updateItem(groupId, (group) => {
-      if (group.isBlocked) throw new Error("Grupa jest zablokowana");
-      if (!group.userIds.includes(userId)) {
-        group.userIds.push(userId);
-      }
-    });
-  },
-
-  leaveGroup: ({
-    session_token,
-    groupId,
-  }: {
-    session_token: string;
-    groupId: string;
-  }) => {
-    const userId = auth.getUserId(session_token);
-    return GroupStore.updateItem(groupId, (group) => {
-      if (group.isBlocked) throw new Error("Grupa jest zablokowana");
-      if (group.ownerId === userId) {
-        throw new Error("Właściciel nie może opuścić własnej grupy");
-      }
-      group.userIds = group.userIds.filter((id) => id !== userId);
-    });
-  },
-
   isEmailUsed: isEmailUsed,
 
   addUser: ({
@@ -429,12 +302,16 @@ export const db = {
     action: "like" | "unlike";
   }) => {
     const userId = auth.getUserId(session_token);
-    return PostStore.updateItem(postId, (post) => {
+    if (!userId) return false;
+
+    const result = PostStore.updateItem(postId, (post) => {
       if (action === "like" && !post.likes.includes(userId))
         post.likes.push(userId);
       if (action === "unlike")
         post.likes = post.likes.filter((id) => id !== userId);
     });
+
+    return !!result;
   },
 
   addPostComment: ({
@@ -449,6 +326,7 @@ export const db = {
     const userId = auth.getUserId(session_token);
     return PostStore.updateItem(postId, (post) => {
       post.comments.push({
+        id: generateId(),
         userId,
         content,
         date: new Date().toISOString(),
@@ -471,8 +349,12 @@ export const db = {
   setUserBlocked: (userId: string, isBlocked: boolean) =>
     toggleBlock(UserStore, userId, isBlocked),
 
-  setPostBlocked: (postId: string, isBlocked: boolean) =>
-    toggleBlock(PostStore, postId, isBlocked),
+  setPostBlocked: (postId: string, isBlocked: boolean) => {
+    toggleBlock(PostStore, postId, isBlocked);
+
+    const event = new CustomEvent("postBlocked", { detail: { postId } });
+    window.dispatchEvent(event);
+  },
 
   getUser: (id: string): UserWithPassword | undefined =>
     UserStore.load().find((u) => u.id === id),
@@ -502,17 +384,6 @@ export const db = {
     });
   },
 
-  searchGroups: (query: string): Group[] => {
-    const groups = GroupStore.load();
-    const normalizedQuery = query.trim().toLowerCase();
-    if (!normalizedQuery) return [];
-    return groups.filter((g) => {
-      if (g.isBlocked) return false;
-      const name = g.name.toLowerCase();
-      return name.startsWith(normalizedQuery);
-    });
-  },
-
   removeSession: (session_token: string) => {
     const sessions = SessionStore.load();
     const newSessions = sessions.filter(
@@ -533,7 +404,7 @@ export const db = {
     const notifications = NotificationStore.load();
     const newNotif: Notification = {
       ...notif,
-      id: Date.now().toString(),
+      id: generateId(),
       isRead: false,
       createdAt: Date.now(),
     };
@@ -566,34 +437,66 @@ export const db = {
     NotificationStore.save(filtered);
   },
 
+  getFeed: ({
+    session_token,
+    amount = 10,
+    offset = 0,
+    timestamp,
+  }: {
+    session_token: string;
+    amount?: number;
+    offset?: number;
+    timestamp: number; // czas najnowszego posta w feed
+  }): Post[] => {
+    const userId = getUserIdFromSession(session_token);
+    if (!userId) return [];
+
+    const user = UserStore.load().find(
+      (u: UserWithPassword) => u.id === userId
+    );
+    const allPosts = PostStore.load();
+
+    const basePosts = allPosts.filter(
+      (post: Post) => !post.isBlocked && post.createdAt <= timestamp
+    );
+
+    // Posty znajomych i obserwowanych
+    const relationPosts = basePosts
+      .filter(
+        (post) =>
+          user?.friendIds.includes(post.authorId) ||
+          user?.observedIds.includes(post.authorId)
+      )
+      .sort((a, b) => b.createdAt - a.createdAt);
+
+    // Posty publiczne
+    const publicPosts = basePosts
+      .filter(
+        (post) =>
+          post.isPublic &&
+          post.authorId !== userId &&
+          !user?.friendIds.includes(post.authorId) &&
+          !user?.observedIds.includes(post.authorId)
+      )
+      .sort((a, b) => b.likes.length - a.likes.length);
+
+    // Łączone, okrojene o aktualny batch
+    const fullFeed = [...relationPosts, ...publicPosts];
+    if (!(offset + amount > fullFeed.length))
+      return fullFeed.slice(offset, offset + amount);
+
+    const feedPart = fullFeed.slice(offset);
+    const feed = [...feedPart, ...fullFeed.slice(0, amount - feedPart.length)];
+    return feed;
+  },
+
   clear: () => {
     localStorage.removeItem(USERS_KEY);
     localStorage.removeItem(POSTS_KEY);
     localStorage.removeItem(SESSIONS_KEY);
-    localStorage.removeItem(GROUPS_KEY);
     localStorage.removeItem(NOTIFICATIONS_KEY);
   },
 };
-//######################################################
-//##################DeVeLoPmEnT###OnLy##################
-//######################################################
-if (typeof window !== "undefined")
-  UserStore.save([
-    {
-      id: "1767038048675_9eollgc3",
-      password: "test123!",
-      name: "test",
-      surname: "test",
-      email: "test@test",
-      dateOfBirth: "1900-01-01",
-      phoneNumber: "11111111111",
-      role: "USER",
-      friendIds: [],
-      observedIds: [],
-      isBlocked: false,
-      bio: "",
-    },
-  ]);
 
-//######################################################
-//######################################################
+// ############################################# Development/testing
+export { UserStore, PostStore };

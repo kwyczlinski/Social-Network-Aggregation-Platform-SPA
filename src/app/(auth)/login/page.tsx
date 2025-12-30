@@ -9,8 +9,7 @@ import { db } from "@/lib/db";
 import { GuestGuard } from "@/components/providers/GuestGuard";
 import { toast } from "react-toastify";
 import { useUserCtx } from "@/contexts/UserContext";
-import { ThemeToggle } from "@/components/Navbar/ThemeToggle";
-// import { DarkModeButton } from "@/components/Navbar/ThemeToggle";
+import { ThemeToggle } from "@/components/navbar/ThemeToggle";
 
 interface LoginFormData {
   email: string;
@@ -42,8 +41,6 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginFormData) => {
     try {
       const [session_token, userId] = db.createSession(data);
-
-      localStorage.setItem("session_token", session_token);
 
       userCtx.setUser({ session_token, userId });
 

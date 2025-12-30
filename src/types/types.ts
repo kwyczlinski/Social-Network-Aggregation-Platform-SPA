@@ -56,9 +56,9 @@ export interface Session {
 export interface Notification {
   id: string;
   recipientId: string;
-  actorId: string;
+  senderId: string;
   message: string;
-  type: "comment" | "like" | "group_invite" | "friend_invite";
+  type: "COMMENT" | "LIKE" | "FRIEND_INVITE" | "OBSERVE";
   isRead: boolean;
   createdAt: number;
 }

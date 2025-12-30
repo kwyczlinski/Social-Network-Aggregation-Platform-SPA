@@ -9,11 +9,15 @@ import type {
   Notification,
 } from "@/types/types";
 
-// Klucze localStorage dla różnych encji
+// klucze localStorage dla różnych encji
 const USERS_KEY = "social_aggregator_users";
 const POSTS_KEY = "social_aggregator_posts";
 const SESSIONS_KEY = "social_aggregator_sessions";
 const NOTIFICATIONS_KEY = "social_aggregator_notifications";
+
+// Klucze pomocnicze dla szyny zdarzeń
+const NOTIF_EVENT_KEY = "storage_notif_event";
+const CHAT_EVENT_KEY = "storage_chat_event";
 
 // dodawanie pustych localStorage
 if (typeof window !== "undefined") {
@@ -27,8 +31,6 @@ if (typeof window !== "undefined") {
 type UserWithPassword = User & {
   password: string; // niezabezpieczone, do przyszłej zmiany
 };
-
-// --- Generic Storage Factory ---
 
 const createStore = <T>(key: string) => ({
   load: (): T[] => {
@@ -48,17 +50,17 @@ const createStore = <T>(key: string) => ({
     localStorage.setItem(key, JSON.stringify(items));
     return item;
   },
+  find: (predicate: (item: T) => boolean): T | undefined => {
+    const items = JSON.parse(localStorage.getItem(key) || "[]") as T[];
+    return items.find(predicate);
+  },
 });
 
 const UserStore = createStore<UserWithPassword>(USERS_KEY);
-// Group logic removed
 const PostStore = createStore<Post>(POSTS_KEY);
 const SessionStore = createStore<Session>(SESSIONS_KEY);
 const NotificationStore = createStore<Notification>(NOTIFICATIONS_KEY);
 
-// ---- Helpers ----
-
-// Generuje unikalny id (podstawowy sposób)
 function generateId(): string {
   return `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -93,7 +95,6 @@ function getActiveUserWithRole(
   return UserStore.load().find((u) => u.id === userId);
 }
 
-// Dodatkowa funkcja: sprawdzanie czy email jest już zajęty (case insensitive)
 function isEmailUsed(email?: string): boolean {
   if (!email) return true;
   const users = UserStore.load();
@@ -103,7 +104,7 @@ function isEmailUsed(email?: string): boolean {
   );
 }
 
-// High-level toggle for blocks
+// uniwersalna funkcja do blokowania
 const toggleBlock = <T extends { isBlocked: boolean }>(
   store: ReturnType<typeof createStore<T>>,
   id: string,
@@ -261,35 +262,69 @@ export const db = {
     return post;
   },
 
-  updateRelation: ({
+  toggleFriend: ({
     session_token,
     targetId,
-    type,
-    action,
   }: {
     session_token: string;
     targetId: string;
-    type: "friend" | "observe";
-    action: "add" | "remove";
-  }) => {
+  }): boolean => {
     const userId = auth.getUserId(session_token);
-    return UserStore.updateItem(userId, (user) => {
-      const all = UserStore.load();
-      const target = all.find((u) => u.id === targetId);
-      if (!target) throw new Error("Nie znaleziono użytkownika");
+    const all = UserStore.load();
+    const user = all.find((u) => u.id === userId);
+    const target = all.find((u) => u.id === targetId);
 
-      if (type === "friend") {
-        let arr = user.friendIds;
-        if (action === "add" && !arr.includes(targetId)) arr.push(targetId);
-        if (action === "remove")
-          user.friendIds = arr.filter((id) => id !== targetId);
-      } else if (type === "observe") {
-        let arr = user.observedIds;
-        if (action === "add" && !arr.includes(targetId)) arr.push(targetId);
-        if (action === "remove")
-          user.observedIds = arr.filter((id) => id !== targetId);
-      }
-    });
+    if (!user || !target) return false;
+
+    const isFriend = user.friendIds.includes(targetId);
+
+    if (isFriend) {
+      user.friendIds = user.friendIds.filter((id) => id !== targetId);
+      target.friendIds = target.friendIds.filter((id) => id !== userId);
+    } else {
+      user.friendIds.push(targetId);
+      db.addNotification({
+        recipientId: targetId,
+        senderId: userId,
+        message: `${user.name} wysłał Ci zaproszenie do znajomych`,
+        type: "FRIEND_INVITE",
+      });
+    }
+
+    UserStore.save(all);
+    return true;
+  },
+
+  toggleObserve: ({
+    session_token,
+    targetId,
+  }: {
+    session_token: string;
+    targetId: string;
+  }): boolean => {
+    const userId = auth.getUserId(session_token);
+    const all = UserStore.load();
+    const user = all.find((u) => u.id === userId);
+    const target = all.find((u) => u.id === targetId);
+
+    if (!user || !target) return false;
+
+    const isObserving = user.observedIds.includes(targetId);
+
+    if (isObserving) {
+      user.observedIds = user.observedIds.filter((id) => id !== targetId);
+    } else {
+      user.observedIds.push(targetId);
+      db.addNotification({
+        recipientId: targetId,
+        senderId: userId,
+        message: `${user.name} zaczął Cię obserwować`,
+        type: "OBSERVE",
+      });
+    }
+
+    UserStore.save(all);
+    return true;
   },
 
   updatePostLike: ({
@@ -300,7 +335,7 @@ export const db = {
     session_token: string;
     postId: string;
     action: "like" | "unlike";
-  }) => {
+  }): boolean => {
     const userId = auth.getUserId(session_token);
     if (!userId) return false;
 
@@ -310,6 +345,17 @@ export const db = {
       if (action === "unlike")
         post.likes = post.likes.filter((id) => id !== userId);
     });
+
+    const post = PostStore.find((post: Post) => post.id === postId);
+    const user = UserStore.find((user: User) => user.id === userId);
+
+    if (post && user && action === "like" && post.authorId !== userId)
+      db.addNotification({
+        recipientId: post.authorId,
+        senderId: userId,
+        message: `${user.name} polubił Twój post`,
+        type: "LIKE",
+      });
 
     return !!result;
   },
@@ -322,9 +368,11 @@ export const db = {
     session_token: string;
     postId: string;
     content: string;
-  }) => {
+  }): boolean => {
     const userId = auth.getUserId(session_token);
-    return PostStore.updateItem(postId, (post) => {
+    if (!userId) return false;
+
+    const result = PostStore.updateItem(postId, (post) => {
       post.comments.push({
         id: generateId(),
         userId,
@@ -332,6 +380,19 @@ export const db = {
         date: new Date().toISOString(),
       });
     });
+
+    const post = PostStore.find((post: Post) => post.id === postId);
+    const user = UserStore.find((user: User) => user.id === userId);
+
+    if (post && user && post.authorId !== userId)
+      db.addNotification({
+        recipientId: post.authorId,
+        senderId: userId,
+        message: `${user.name} skomentował Twój post`,
+        type: "COMMENT",
+      });
+
+    return !!result;
   },
 
   setPostVisibility: ({
@@ -398,6 +459,12 @@ export const db = {
     return sessions.some((s) => s.session_token === session_token);
   },
 
+  broadcast: (type: "notif" | "chat") => {
+    const key = type === "notif" ? NOTIF_EVENT_KEY : CHAT_EVENT_KEY;
+    localStorage.setItem(key, Date.now().toString());
+    window.dispatchEvent(new Event(key));
+  },
+
   addNotification: (
     notif: Omit<Notification, "id" | "isRead" | "createdAt">
   ) => {
@@ -410,11 +477,7 @@ export const db = {
     };
     NotificationStore.save([newNotif, ...notifications]);
 
-    window.dispatchEvent(
-      new CustomEvent("notifications_updated", {
-        detail: { recipientId: notif.recipientId },
-      })
-    );
+    db.broadcast("notif");
   },
 
   getUserNotifications: (session_token: string): Notification[] => {
@@ -446,7 +509,7 @@ export const db = {
     session_token: string;
     amount?: number;
     offset?: number;
-    timestamp: number; // czas najnowszego posta w feed
+    timestamp: number;
   }): Post[] => {
     const userId = getUserIdFromSession(session_token);
     if (!userId) return [];

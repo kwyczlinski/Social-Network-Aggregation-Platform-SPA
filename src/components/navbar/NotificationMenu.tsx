@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { useNotifCtx } from "@/contexts/NotificationContext";
 import { useOutsideClick } from "@/hooks/useOutsideClick";
+import { NotificationItem } from "@/components/navbar/NotificationItem";
 
 export function NotificationMenu() {
   const { notifications, unreadCount, markAsRead } = useNotifCtx();
@@ -22,19 +23,11 @@ export function NotificationMenu() {
             <p>Brak powiadomień</p>
           ) : (
             notifications.map((n) => (
-              <div
+              <NotificationItem
                 key={n.id}
-                className={n.isRead ? "read" : "unread"}
-                style={{
-                  opacity: n.isRead ? 0.5 : 1,
-                  fontWeight: n.isRead ? "normal" : "bold",
-                }}
-                onMouseEnter={() => {
-                  !n.isRead && markAsRead(n.id);
-                }}
-              >
-                {n.message}
-              </div>
+                notification={n}
+                markAsRead={markAsRead}
+              />
             ))
           )}
         </div>

@@ -1,8 +1,16 @@
 "use client";
-import { createContext, useEffect, useState, ReactNode, use } from "react";
+import {
+  createContext,
+  useEffect,
+  useState,
+  ReactNode,
+  use,
+  useCallback,
+} from "react";
 import { db } from "@/lib/db";
 import { Notification } from "@/types/types";
 import { useUserCtx } from "@/contexts/UserContext";
+import { useLSEvent } from "@/hooks/useLSEvent"; // Zakładając taką ścieżkę
 
 type NotifContextType = {
   notifications: Notification[];
@@ -17,45 +25,49 @@ export function NotifProvider({ children }: { children: ReactNode }) {
   const { session_token } = useUserCtx();
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
-  const loadNotifications = () => {
-    if (!session_token) return setNotifications([]);
+  const loadNotifications = useCallback(() => {
+    if (!session_token) {
+      setNotifications([]);
+      return;
+    }
+
     const userNotifs = db.getUserNotifications(session_token);
 
     setNotifications((prev: Notification[]) => {
       const map = new Map(userNotifs.map((n) => [n.id, n]));
-
-      prev.forEach((n) => map.set(n.id, n));
+      prev.forEach((n) => {
+        if (!map.has(n.id)) map.set(n.id, n);
+      });
 
       return Array.from(map.values()).toSorted(
         (a, b) => b.createdAt - a.createdAt
       );
     });
-  };
+  }, [session_token]);
+
+  useLSEvent("notif", loadNotifications);
 
   useEffect(() => {
     loadNotifications();
-    window.addEventListener("notifications_updated", loadNotifications);
-    return () =>
-      window.removeEventListener("notifications_updated", loadNotifications);
-  }, [session_token]);
+  }, [loadNotifications]);
 
   const markAsRead = (notifId: string) => {
-    console.log(notifId);
-    const updatedNotifs = notifications.map((n: Notification) =>
-      n.id !== notifId ? n : { ...n, isRead: true }
+    const updatedNotifs = notifications.map((notif: Notification) =>
+      notif.id !== notifId ? notif : { ...notif, isRead: true }
     );
     setNotifications(updatedNotifs);
+
     db.deleteNotification(notifId);
   };
 
   const markAllAsRead = () => {
-    if (session_token) db.deleteAllUserNotifications(session_token);
-    loadNotifications();
+    if (session_token) {
+      db.deleteAllUserNotifications(session_token);
+      loadNotifications();
+    }
   };
 
-  const unreadCount = notifications.filter(
-    (n: Notification) => n.isRead === false
-  ).length;
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
     <NotifContext.Provider

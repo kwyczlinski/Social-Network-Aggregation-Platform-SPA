@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { db } from "@/lib/db";
 import { toast } from "react-toastify";
-import { ThemeToggle } from "@/components/Navbar/ThemeToggle";
+import { ThemeToggle } from "@/components/navbar/ThemeToggle";
 // import { DarkModeButton } from "@/components/Navbar/ThemeToggle";
 
 // Regex do veryfikacji numeru telefonu

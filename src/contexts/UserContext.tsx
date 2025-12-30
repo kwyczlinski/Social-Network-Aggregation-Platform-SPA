@@ -4,10 +4,30 @@ import { createContext, useState, ReactNode, use, useEffect } from "react";
 import { db } from "@/lib/db";
 import { toast } from "react-toastify";
 
+function setSessionToken(session_token: string, days = 7) {
+  const expires = new Date(Date.now() + days * 864e5).toUTCString();
+  document.cookie = `session_token=${encodeURIComponent(
+    session_token
+  )}; expires=${expires}; path=/`;
+}
+
+function getSessionToken(): string | null {
+  return (
+    document.cookie
+      .split("; ")
+      .find((str) => str.startsWith("session_token="))
+      ?.split("=")[1] || null
+  );
+}
+
+function deleteSessionToken() {
+  document.cookie = `session_token=; Max-Age=0; path=/`;
+}
+
 export type UserContextType = {
   session_token: string | null;
   userId: string | null;
-  isLoading: boolean; // czy jeszcze wczytujemy dane z localStorage
+  isLoading: boolean;
   setUser: (data: {
     session_token: string | null;
     userId: string | null;
@@ -26,24 +46,24 @@ export const UserContextProvider = ({ children }: { children: ReactNode }) => {
     userId: null,
   });
 
-  const [isLoading, setIsLoading] = useState(true); // Startujemy w trybie ładowania
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Synchronizacja z localStorage przy załadowaniu aplikacji
   useEffect(() => {
-    const savedToken = localStorage.getItem("session_token");
+    let savedToken = getSessionToken();
 
     if (savedToken) {
-      // Jeśli mamy token, próbujemy wyciągnąć z bazy ID użytkownika
       const userId = db.getUserIdFromSession(savedToken);
       if (userId) {
         setUserData({ session_token: savedToken, userId });
       } else {
-        // Jeśli token w localStorage jest nieprawidłowy/wygasł
-        localStorage.removeItem("session_token");
+        deleteSessionToken();
+        setUserData({ session_token: null, userId: null });
       }
+    } else {
+      setUserData({ session_token: null, userId: null });
     }
 
-    setIsLoading(false); // Kończymy inicjalizację danych
+    setIsLoading(false);
   }, []);
 
   const setUser = (data: {
@@ -51,17 +71,25 @@ export const UserContextProvider = ({ children }: { children: ReactNode }) => {
     userId: string | null;
   }) => {
     setUserData(data);
+    if (data.session_token) {
+      setSessionToken(data.session_token);
+    } else {
+      deleteSessionToken();
+    }
   };
 
   const logout = () => {
-    const session_token = localStorage.getItem("session_token");
+    const session_token = getSessionToken();
     if (session_token) db.removeSession(session_token);
+
     toast.info("Logged out succesfully", {
       autoClose: 1000,
       hideProgressBar: false,
       toastId: "login-guard",
     });
-    setUserData({ session_token: null, userId: null }); // wyczyszczenie zaaktualizuje guardy
+
+    deleteSessionToken();
+    setUserData({ session_token: null, userId: null });
   };
 
   return (
@@ -69,7 +97,7 @@ export const UserContextProvider = ({ children }: { children: ReactNode }) => {
       value={{
         session_token: user.session_token,
         userId: user.userId,
-        isLoading, // Przekazujemy stan ładowania
+        isLoading,
         setUser,
         logout,
       }}

@@ -1,7 +1,7 @@
-import { Search } from "@/components/Navbar/Search";
-import { Logo } from "@/components/Navbar/Logo";
-import { ProfileButton } from "@/components/Navbar/ProfileButton";
-import { NotificationMenu } from "@/components/Navbar/NotificationMenu";
+import { Search } from "@/components/navbar/Search";
+import { Logo } from "@/components/navbar/Logo";
+import { ProfileButton } from "@/components/navbar/ProfileButton";
+import { NotificationMenu } from "@/components/navbar/NotificationMenu";
 import { db } from "@/lib/db";
 
 export function Navbar() {
@@ -15,7 +15,7 @@ export function Navbar() {
         onClick={() =>
           db.addNotification({
             recipientId: "1767038048675_9eollgc3",
-            actorId: "1767038048675_9eollgc3",
+            senderId: "1767038048675_9eollgc3",
             message: "test",
             type: "comment",
           })

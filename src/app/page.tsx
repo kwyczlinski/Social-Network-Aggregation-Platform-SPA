@@ -6,18 +6,18 @@ if (process.env.NODE_ENV === "development") {
 }
 
 import { Navbar } from "@/components/navbar/Navbar";
-import { LoginGuard } from "@/components/providers/LoginGuard";
+import { LoginGuard } from "@/components/guards/LoginGuard";
 import { InfiniteScroll } from "@/components/InfiniteScroll";
+import { PostsProvider } from "@/contexts/PostsContext";
 
 export default function Home() {
   return (
     <main>
       <LoginGuard>
-        <Navbar />
-        <div>
-          <h1>Witaj!</h1>
+        <PostsProvider>
+          <Navbar />
           <InfiniteScroll />
-        </div>
+        </PostsProvider>
       </LoginGuard>
     </main>
   );

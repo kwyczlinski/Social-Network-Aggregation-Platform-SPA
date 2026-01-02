@@ -18,7 +18,7 @@ export function ToastContainer() {
   return (
     <ToastifyContainer
       position="top-center"
-      autoClose={1500}
+      autoClose={1000}
       limit={3}
       hideProgressBar={false}
       newestOnTop={false}

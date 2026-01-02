@@ -6,7 +6,7 @@ import * as yup from "yup";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { db } from "@/lib/db";
-import { GuestGuard } from "@/components/providers/GuestGuard";
+import { GuestGuard } from "@/components/guards/GuestGuard";
 import { toast } from "react-toastify";
 import { useUserCtx } from "@/contexts/UserContext";
 import { ThemeToggle } from "@/components/navbar/ThemeToggle";
@@ -45,8 +45,6 @@ export default function LoginPage() {
       userCtx.setUser({ session_token, userId });
 
       toast.success("Logged in succesfully", {
-        autoClose: 1000,
-        hideProgressBar: false,
         toastId: "guest-guard",
       });
       router.push("/");

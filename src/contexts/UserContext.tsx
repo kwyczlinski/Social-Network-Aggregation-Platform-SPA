@@ -83,8 +83,6 @@ export const UserContextProvider = ({ children }: { children: ReactNode }) => {
     if (session_token) db.removeSession(session_token);
 
     toast.info("Logged out succesfully", {
-      autoClose: 1000,
-      hideProgressBar: false,
       toastId: "login-guard",
     });
 

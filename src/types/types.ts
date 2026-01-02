@@ -15,6 +15,14 @@ export interface User {
 }
 
 export type PostType = "TEXT" | "IMAGE" | "POLL" | "VIDEO";
+export type PollOption = { id: string; label: string; votes: string[] };
+
+export type Comment = {
+  id: string;
+  authorId: string;
+  content: string;
+  createdAt: number;
+};
 
 export interface Post {
   id: string;
@@ -22,20 +30,17 @@ export interface Post {
   type: PostType;
   isPublic: boolean;
   isBlocked: boolean;
-  content: string; // Tekst posta, URL do obrazka lub filmu
-  pollOptions?: { id: string; label: string; votes: string[] }[]; // ID userów w votes
-  likes: string[]; // Tablica ID userów (Optimistic UI)
-  comments: {
-    id: string;
-    userId: string;
-    content: string;
-    date: string;
-  }[];
+  content: string;
+  link?: string; // URL do obrazka lub filmu
+  pollOptions?: PollOption[];
+  likes: string[];
+  comments: Comment[];
   createdAt: number;
 }
 
 export interface ChatMessage {
   id: string;
+  recipientId: string;
   senderId: string;
   text: string;
   timestamp: number;

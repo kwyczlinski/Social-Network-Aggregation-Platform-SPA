@@ -63,8 +63,7 @@ export default function RegisterPage() {
     const isValid = await trigger(["email", "password", "confirmPassword"]);
     if (!isValid) {
       toast.error("Verify typed in data", {
-        autoClose: 1000,
-        hideProgressBar: false,
+        toastId: "register-error",
       });
       return;
     }
@@ -74,8 +73,7 @@ export default function RegisterPage() {
 
     !isFree
       ? toast.error("Email is already used", {
-          autoClose: 1000,
-          hideProgressBar: false,
+          toastId: "register-error",
         })
       : setStep(2);
   };
@@ -99,8 +97,7 @@ export default function RegisterPage() {
       router.push("/login");
     } catch (error: any) {
       toast.error("Registration error try again later", {
-        autoClose: 1000,
-        hideProgressBar: false,
+        toastId: "register-error",
       });
     }
   };

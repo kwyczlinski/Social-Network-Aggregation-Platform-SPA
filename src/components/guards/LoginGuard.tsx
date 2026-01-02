@@ -13,11 +13,8 @@ export function LoginGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isLoading) return;
 
-    //Czy sesja wygasła lub nie istniała
     if (!session_token) {
       toast.error("Session expired, please log in", {
-        autoClose: 1000,
-        hideProgressBar: false,
         toastId: "login-guard",
       });
       router.push("/login");

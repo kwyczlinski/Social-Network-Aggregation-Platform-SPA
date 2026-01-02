@@ -14,7 +14,6 @@ export function GuestGuard({ children }: { children: React.ReactNode }) {
     if (session_token) {
       toast.info("Logged in", {
         autoClose: 500,
-        hideProgressBar: true,
         toastId: "guest-guard",
       });
       router.push("/");

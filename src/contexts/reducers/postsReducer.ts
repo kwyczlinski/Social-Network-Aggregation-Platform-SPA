@@ -1,4 +1,4 @@
-import { Post } from "@/types/types";
+import { Post, Comment } from "@/types/types";
 
 type PostsState = {
   posts: Post[];
@@ -7,7 +7,7 @@ type PostsState = {
   sessionTimestamp: number;
 };
 
-type PostsAction =
+export type PostsAction =
   | { type: "LOAD_MORE_POSTS"; payload: Post[] }
   | { type: "BLOCK_POST"; payload: string }
   | { type: "OPTIMISTIC_LIKE"; payload: { postId: string; userId: string } }
@@ -16,29 +16,23 @@ type PostsAction =
   | { type: "ROLLBACK_UNLIKE"; payload: { postId: string; userId: string } }
   | {
       type: "OPTIMISTIC_COMMENT";
-      payload: {
-        postId: string;
-        comment: {
-          id: string;
-          userId: string;
-          content: string;
-          date: string;
-        };
-      };
+      payload: { postId: string; comment: Comment };
     }
-  | {
-      type: "ROLLBACK_COMMENT";
-      payload: {
-        postId: string;
-        commentId: string;
-      };
-    }
+  | { type: "ROLLBACK_COMMENT"; payload: { postId: string; commentId: string } }
   | { type: "RESET_POSTS" }
   | { type: "SET_LOADING"; payload: boolean }
   | { type: "INCREASE_OFFSET"; payload: number }
   | { type: "DECREASE_OFFSET"; payload: number }
   | { type: "SET_OFFSET"; payload: number }
-  | { type: "SET_SESSION_TIMESTAMP"; payload: number };
+  | { type: "SET_SESSION_TIMESTAMP"; payload: number }
+  | {
+      type: "OPTIMISTIC_POLL_VOTE";
+      payload: { postId: string; userId: string; optionId: string };
+    }
+  | {
+      type: "ROLLBACK_POLL_VOTE";
+      payload: { postId: string; userId: string; optionId: string };
+    };
 
 export function postsReducer(
   state: PostsState,
@@ -107,9 +101,9 @@ export function postsReducer(
                   ...p.comments,
                   {
                     id: action.payload.comment.id,
-                    userId: action.payload.comment.userId,
+                    authorId: action.payload.comment.authorId,
                     content: action.payload.comment.content,
-                    date: action.payload.comment.date,
+                    createdAt: action.payload.comment.createdAt,
                   },
                 ],
               }
@@ -131,6 +125,50 @@ export function postsReducer(
               }
             : p
         ),
+      };
+    }
+
+    case "OPTIMISTIC_POLL_VOTE": {
+      const { postId, userId, optionId } = action.payload;
+      return {
+        ...state,
+        posts: state.posts.map((post: Post) => {
+          if (post.id !== postId || !post.pollOptions) return post;
+
+          const updatedOptions = post.pollOptions.map((opt) => {
+            if (opt.id === optionId) {
+              const votes = opt.votes.includes(userId)
+                ? opt.votes
+                : [...opt.votes, userId];
+              return { ...opt, votes };
+            } else {
+              return { ...opt, votes: opt.votes.filter((v) => v !== userId) };
+            }
+          });
+
+          return {
+            ...post,
+            pollOptions: updatedOptions,
+          };
+        }),
+      };
+    }
+
+    case "ROLLBACK_POLL_VOTE": {
+      const { postId, userId, optionId } = action.payload;
+      return {
+        ...state,
+        posts: state.posts.map((post: Post) => {
+          if (post.id !== postId || !post.pollOptions) return post;
+          return {
+            ...post,
+            pollOptions: post.pollOptions.map((opt) =>
+              opt.id === optionId
+                ? { ...opt, votes: opt.votes.filter((vote) => vote !== userId) }
+                : opt
+            ),
+          };
+        }),
       };
     }
 

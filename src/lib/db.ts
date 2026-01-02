@@ -262,6 +262,45 @@ export const db = {
     return post;
   },
 
+  pollVote: ({
+    session_token,
+    postId,
+    optionId,
+  }: {
+    session_token: string;
+    postId: string;
+    optionId: string;
+  }): boolean => {
+    const userId = auth.getUserId(session_token);
+    if (!userId) return false;
+    let succeeded = true;
+
+    const updated = PostStore.updateItem(postId, (post: Post) => {
+      if (!post.pollOptions) succeeded = false;
+      else {
+        // usunąć głosy użytkownika
+        for (let opt of post.pollOptions) {
+          if (Array.isArray(opt.votes)) {
+            const i = opt.votes.indexOf(userId);
+            if (i >= 0) opt.votes.splice(i, 1);
+          }
+        }
+        // dodanie wybranego głosu
+        const selectedOption = post.pollOptions.find(
+          (opt) => opt.id === optionId
+        );
+        if (selectedOption) {
+          if (!selectedOption.votes.includes(userId)) {
+            selectedOption.votes.push(userId);
+          }
+        }
+      }
+    });
+
+    // boolean dla optimistic UI
+    return !!updated && succeeded;
+  },
+
   toggleFriend: ({
     session_token,
     targetId,
@@ -375,9 +414,9 @@ export const db = {
     const result = PostStore.updateItem(postId, (post) => {
       post.comments.push({
         id: generateId(),
-        userId,
+        authorId: userId,
         content,
-        date: new Date().toISOString(),
+        createdAt: Date.now(),
       });
     });
 
@@ -417,8 +456,12 @@ export const db = {
     window.dispatchEvent(event);
   },
 
-  getUser: (id: string): UserWithPassword | undefined =>
-    UserStore.load().find((u) => u.id === id),
+  getUser: (id: string): User | undefined => {
+    const dbUser = UserStore.load().find((u) => u.id === id);
+    if (!dbUser) return undefined;
+    const { password, ...user } = dbUser;
+    return user;
+  },
 
   getPost: (id: string): Post | undefined =>
     PostStore.load().find((p) => p.id === id),

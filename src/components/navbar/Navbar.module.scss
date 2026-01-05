@@ -1,0 +1,52 @@
+/* src/components/layout/Navbar.module.scss */
+@use "../../styles/variables" as vars;
+
+.navbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr; // Three equal-ish columns
+  align-items: center;
+  padding: 0.375rem 0.75rem; // Tighten horizontal padding on mobile (px-3)
+  position: sticky;
+  top: 0;
+  z-index: 40; // Ensure it stays above content
+  transition: vars.$transition-base;
+  border-bottom: 1px solid;
+  margin-bottom: 1rem; // Add margin below navbar
+
+  // Light Theme
+  background-color: vars.$color-bg-light;
+  border-color: vars.$color-border-light;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1); // shadow
+
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-input-bg-dark; // gray-900 per variables
+    border-color: #1f2937; // border-gray-800
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); // shadow-lg
+  }
+
+  @media (min-width: 768px) {
+    padding: 0.375rem 1.5rem; // Restore px-6 on desktop
+  }
+}
+
+.leftSection {
+  grid-column: 1;
+  @include vars.flex-center(0.5rem); // Smaller gap on mobile
+
+  @media (min-width: 768px) {
+    gap: 0.75rem; // Restore gap-3
+  }
+}
+
+.centerLogo {
+  grid-column: 2;
+  display: flex;
+  justify-content: center;
+  transform: scale(1.1);
+}
+
+.rightSection {
+  grid-column: 3;
+  @include vars.flex-center(0.75rem);
+  justify-content: flex-end;
+}

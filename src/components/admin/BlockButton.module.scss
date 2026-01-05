@@ -1,0 +1,43 @@
+@use "@/styles/variables" as vars;
+
+.btn {
+  padding: 0.5rem 1rem;
+  border-radius: vars.$radius-subtle;
+  font-size: 0.75rem; // text-xs
+  font-weight: 700;
+  transition: all 0.2s ease-in-out;
+  border: none;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  box-shadow: vars.$shadow-subtle;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: vars.$shadow-main;
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+// State: Currently blocked (Action: Unblock)
+.unblockAction {
+  background-color: #10b981; // Tailwind emerald-500
+  color: white;
+
+  &:hover {
+    background-color: #059669; // emerald-600
+  }
+}
+
+// State: Currently visible (Action: Block)
+.blockAction {
+  background-color: #e11d48; // Tailwind rose-600
+  color: white;
+
+  &:hover {
+    background-color: #be123c; // rose-700
+  }
+}

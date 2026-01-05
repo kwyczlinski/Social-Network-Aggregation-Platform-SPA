@@ -2,14 +2,15 @@ import { useSinglePostCtx } from "@/contexts/SinglePostContext";
 import { useUserCtx } from "@/contexts/UserContext";
 import { useActions } from "@/hooks/useActions";
 import { useMemo, useState } from "react";
-import { Comment } from "@/types/types";
 import { db } from "@/lib/db";
+import { ProfilePicture } from "@/components/profile/ProfilePicture";
+import styles from "./PostFooter.module.scss";
 
 export function PostFooter() {
   const [showComments, setShowComments] = useState(false);
 
   return (
-    <div>
+    <div className={styles.footerContainer}>
       <PostActions
         showComments={showComments}
         setShowComments={setShowComments}
@@ -20,19 +21,19 @@ export function PostFooter() {
   );
 }
 
-const PostActions = ({
-  showComments,
-  setShowComments,
-}: {
-  showComments: boolean;
-  setShowComments: (show: boolean) => void;
-}) => {
+const PostActions = ({ showComments, setShowComments }: any) => {
   const { post } = useSinglePostCtx();
   return (
-    <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+    <div className={styles.actionsRow}>
       <LikeButton />
-      <button onClick={() => setShowComments(!showComments)}>
-        💬 {post.comments.length}
+      <button
+        className={styles.buttonBase}
+        onClick={() => setShowComments(!showComments)}
+      >
+        <span style={{ fontSize: "1.05em" }}>💬</span>
+        <span className={styles.commentTriggerText}>
+          {post.comments.length}
+        </span>
       </button>
     </div>
   );
@@ -42,52 +43,51 @@ const LikeButton = () => {
   const { userId } = useUserCtx();
   const { post } = useSinglePostCtx();
   const { optHandleLike } = useActions();
-
   const isLiked = userId ? post.likes.includes(userId) : false;
 
   return (
-    <button onClick={() => optHandleLike(post.id, isLiked)}>
-      {isLiked ? "❤️" : "🤍"} {post.likes.length}
+    <button
+      className={styles.buttonBase}
+      onClick={() => optHandleLike(post.id, isLiked)}
+    >
+      <span className={styles.likeIcon}>{isLiked ? "❤️" : "🤍"}</span>
+      <span className={styles.commentTriggerText}>{post.likes.length}</span>
     </button>
   );
 };
 
-const AddCommentForm = ({
-  onCommentAdded,
-}: {
-  onCommentAdded?: () => void;
-}) => {
+const AddCommentForm = ({ onCommentAdded }: any) => {
   const { userId } = useUserCtx();
   const { post } = useSinglePostCtx();
   const { optHandleComment } = useActions();
-
   const [comment, setComment] = useState("");
-  const [addingComment, setAddingComment] = useState(false);
 
   const handleAddComment = (e: React.FormEvent) => {
     e.preventDefault();
-    if (comment.trim() === "") return;
-    setAddingComment(true);
-    const success = optHandleComment({ postId: post.id, content: comment });
-    if (success) {
+    if (!comment.trim()) return;
+    if (optHandleComment({ postId: post.id, content: comment })) {
       setComment("");
-      if (onCommentAdded) onCommentAdded();
+      onCommentAdded?.();
     }
-    setAddingComment(false);
   };
 
   return (
-    <form onSubmit={handleAddComment}>
+    <form
+      onSubmit={handleAddComment}
+      className={styles.commentForm}
+      autoComplete="off"
+    >
       <input
-        type="text"
+        className={styles.inputField}
         value={comment}
         onChange={(e) => setComment(e.target.value)}
         placeholder="Add a comment..."
         disabled={!userId}
       />
       <button
+        className={styles.submitButton}
         type="submit"
-        disabled={!userId || !comment.trim() || addingComment}
+        disabled={!userId || !comment.trim()}
       >
         Comment
       </button>
@@ -98,27 +98,37 @@ const AddCommentForm = ({
 const CommentDropdown = () => {
   const { post } = useSinglePostCtx();
   const { userId } = useUserCtx();
-
-  const sortedComments = useMemo(() => {
-    return [...post.comments].sort((a, b) => b.createdAt - a.createdAt);
-  }, [post.comments]);
+  const sortedComments = useMemo(
+    () => [...post.comments].sort((a, b) => b.createdAt - a.createdAt),
+    [post.comments]
+  );
 
   return (
-    <div>
+    <div className={styles.commentDropdown}>
       {post.comments.length === 0 ? (
-        <div>No comments yet.</div>
+        <div className={styles.timestamp}>No comments yet.</div>
       ) : (
         sortedComments.map((comment) => {
           const author = db.getUser(comment.authorId);
-          const authorName = author
-            ? `${author.name} ${author.surname}`
-            : "Undefined";
-
           return (
-            <div key={comment.id}>
-              <span>{comment.authorId === userId ? "You" : authorName}</span>
-              <span>{comment.content}</span>
-              <span>{new Date(comment.createdAt).toLocaleTimeString([])}</span>
+            <div key={comment.id} className={styles.commentItem}>
+              <span className="flex-shrink-0 mt-0.5">
+                {author && <ProfilePicture user={author} />}
+              </span>
+              <div className={styles.commentContentWrapper}>
+                <span className={styles.authorName}>
+                  {comment.authorId === userId
+                    ? "You"
+                    : `${author?.name} ${author?.surname}`}
+                </span>
+                <span className={styles.commentBody}>{comment.content}</span>
+                <span className={styles.timestamp}>
+                  {new Date(comment.createdAt).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+              </div>
             </div>
           );
         })

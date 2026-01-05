@@ -1,0 +1,148 @@
+@use "../../styles/variables" as vars;
+
+// --- Removed footer line as instructed ---
+.footerContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  // border-top removed: no horizontal line between footer and post
+}
+
+.actionsRow {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.buttonBase {
+  @include vars.ghost-button;
+  padding: 0.4rem 0.6rem;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: vars.$color-text-muted-light;
+
+  :global([data-theme="dark"]) & {
+    color: vars.$color-text-muted-dark;
+  }
+
+  .likeIcon {
+    font-size: 1.1rem;
+    transition: transform 0.2s ease;
+  }
+
+  &:active .likeIcon {
+    transform: scale(1.3);
+  }
+}
+
+.commentForm {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.inputField {
+  flex: 1;
+  padding: 0.6rem 1rem;
+  border-radius: vars.$radius-main;
+  border: 1px solid;
+  font-size: 0.875rem;
+  transition: vars.$transition-base;
+  outline: none;
+  background-color: vars.$color-input-bg-light;
+  border-color: vars.$color-border-light;
+
+  &:focus {
+    border-color: vars.$color-primary;
+  }
+
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-input-bg-dark;
+    border-color: vars.$color-border-dark;
+    color: vars.$color-fg-dark;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.submitButton {
+  padding: 0.6rem 1.25rem;
+  border-radius: vars.$radius-main;
+  background-color: vars.$color-primary;
+  color: white;
+  font-weight: 600;
+  font-size: 0.875rem;
+  border: none;
+  cursor: pointer;
+  transition: vars.$transition-base;
+
+  &:hover:not(:disabled) {
+    background-color: vars.$color-primary-hover;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    background-color: vars.$color-text-muted-light;
+    cursor: not-allowed;
+  }
+}
+
+// --- UPDATED DROPDOWN STYLES BELOW ---
+
+.commentDropdown {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 0.5rem 0;
+  margin: 0.5rem 0;
+  // Removed: @include vars.glass-surface;
+}
+
+.commentItem {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.commentContentWrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.6rem 0.8rem;
+  border-radius: 0 1rem 1rem 1rem;
+
+  :global([data-theme="dark"]) & {
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.authorName {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: vars.$color-primary;
+  margin-bottom: 0.15rem;
+}
+
+.commentBody {
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: #e5e7eb;
+
+  :global([data-theme="light"]) & {
+    color: #1f2937;
+  }
+}
+
+.timestamp {
+  font-size: 0.7rem;
+  margin-top: 0.3rem;
+  color: vars.$color-text-muted-dark;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}

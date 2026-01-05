@@ -1,0 +1,23 @@
+/* src/components/post/PostItem.module.scss */
+@use "../../styles/variables" as vars;
+
+.postContainer {
+  width: 100%; /* w-full */
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06); /* shadow-md */
+  border-radius: vars.$radius-subtle; /* rounded-lg */
+  padding: 1.5rem; /* p-6 */
+  margin-bottom: 1.5rem; /* mb-6 */
+
+  // Transition for smooth theme switching
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+
+  // Light Theme
+  background-color: vars.$color-bg-light;
+
+  // Dark Theme
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-input-bg-dark; // gray-900 per your variables
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3); /* Slightly deeper shadow for dark mode */
+  }
+}

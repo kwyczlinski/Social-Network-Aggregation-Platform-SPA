@@ -9,7 +9,7 @@ export interface User {
   phoneNumber?: string;
   role: UserRole;
   friendIds: string[];
-  observedIds: string[];
+  followedIds: string[];
   isBlocked: boolean;
   bio?: string;
 }
@@ -63,7 +63,15 @@ export interface Notification {
   recipientId: string;
   senderId: string;
   message: string;
-  type: "COMMENT" | "LIKE" | "FRIEND_INVITE" | "OBSERVE";
+  type: "COMMENT" | "LIKE" | "FRIEND" | "FOLLOW" | "MESSAGE";
   isRead: boolean;
   createdAt: number;
 }
+
+export type Event = {
+  id: string;
+  title: string;
+  description: string;
+  date: string; // ISO format: "2024-05-20T18:00:00Z"
+  participants: string[]; // Lista ID użytkowników
+};

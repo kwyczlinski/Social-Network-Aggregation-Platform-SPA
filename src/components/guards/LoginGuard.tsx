@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/Spinner";
 import { toast } from "react-toastify";
 import { useUserCtx } from "@/contexts/UserContext";
+import styles from "./Guard.module.scss";
 
 export function LoginGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -14,7 +15,7 @@ export function LoginGuard({ children }: { children: React.ReactNode }) {
     if (isLoading) return;
 
     if (!session_token) {
-      toast.error("Session expired, please log in", {
+      toast.error("Sesja wygasła, zaloguj się", {
         toastId: "login-guard",
       });
       router.push("/login");
@@ -23,8 +24,9 @@ export function LoginGuard({ children }: { children: React.ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className={styles.fullPageLoading}>
         <Spinner />
+        <p className={styles.loadingText}>Sprawdzanie czy jesteś zalogowany</p>
       </div>
     );
   }

@@ -3,10 +3,10 @@
 import { ToastContainer as ToastifyContainer, Flip } from "react-toastify";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import "react-toastify/dist/ReactToastify.css"; // Ensure base styles are loaded
 
 export function ToastContainer() {
   const { resolvedTheme } = useTheme();
-  const toastTheme = resolvedTheme === "dark" ? "dark" : "light";
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -22,13 +22,12 @@ export function ToastContainer() {
       limit={3}
       hideProgressBar={false}
       newestOnTop={false}
-      closeOnClick={false}
+      closeOnClick
       rtl={false}
       pauseOnFocusLoss
-      draggable
-      pauseOnHover
-      theme={toastTheme}
+      theme={resolvedTheme === "dark" ? "dark" : "light"}
       transition={Flip}
+      toastClassName="custom-toast-style"
     />
   );
 }

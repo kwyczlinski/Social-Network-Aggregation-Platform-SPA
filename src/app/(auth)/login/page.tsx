@@ -10,6 +10,7 @@ import { GuestGuard } from "@/components/guards/GuestGuard";
 import { toast } from "react-toastify";
 import { useUserCtx } from "@/contexts/UserContext";
 import { ThemeToggle } from "@/components/navbar/ThemeToggle";
+import styles from "./LoginPage.module.scss";
 
 interface LoginFormData {
   email: string;
@@ -34,46 +35,65 @@ export default function LoginPage() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({
+  } = useForm<LoginFormData>({
     resolver: yupResolver(schema),
   });
 
   const onSubmit = async (data: LoginFormData) => {
     try {
       const [session_token, userId] = db.createSession(data);
-
       userCtx.setUser({ session_token, userId });
-
-      toast.success("Logged in succesfully", {
-        toastId: "guest-guard",
-      });
+      toast.success("Logged in successfully", { toastId: "guest-guard" });
       router.push("/");
     } catch (error) {
       toast.error("Błąd logowania");
     }
   };
 
-  const onError = (errors: FieldErrors<LoginFormData>) => {
-    toast.error("Wrong email or password");
-  };
-
   return (
     <GuestGuard>
-      <ThemeToggle />
-      <form onSubmit={handleSubmit(onSubmit, onError)}>
-        <input {...register("email")} placeholder="Email" />
-        <p>{errors.email?.message}</p>
+      <div className={styles.container}>
+        <div className={styles.topBar}>
+          <ThemeToggle />
+        </div>
 
-        <input
-          type="password"
-          {...register("password")}
-          placeholder="Password"
-        />
-        <p>{errors.password?.message}</p>
+        <form onSubmit={handleSubmit(onSubmit)} className={styles.loginCard}>
+          <h1 className={styles.title}>Login</h1>
 
-        <button type="submit">Login</button>
-        <Link href="/register">Register</Link>
-      </form>
+          <label htmlFor="email" className={styles.label}>
+            Email
+          </label>
+          <input
+            {...register("email")}
+            id="email"
+            type="email"
+            placeholder="Email"
+            className={styles.inputField}
+            autoFocus
+          />
+          <p className={styles.error}>{errors.email?.message}</p>
+
+          <label htmlFor="password" className={styles.label}>
+            Password
+          </label>
+          <input
+            {...register("password")}
+            id="password"
+            type="password"
+            placeholder="Password"
+            className={styles.inputField}
+          />
+          <p className={styles.error}>{errors.password?.message}</p>
+
+          <button type="submit" className={styles.submitBtn}>
+            Login
+          </button>
+
+          <Link className={styles.link} href="/register">
+            Register
+          </Link>
+        </form>
+      </div>
     </GuestGuard>
   );
 }

@@ -18,6 +18,8 @@ const NOTIFICATIONS_KEY = "social_aggregator_notifications";
 // Klucze pomocnicze dla szyny zdarzeń
 const NOTIF_EVENT_KEY = "storage_notif_event";
 const CHAT_EVENT_KEY = "storage_chat_event";
+const POST_BLOCKED_KEY = "storage_post_blocked_event";
+const USER_BLOCKED_KEY = "storage_user_blocked_event";
 
 // dodawanie pustych localStorage
 if (typeof window !== "undefined") {
@@ -49,10 +51,6 @@ const createStore = <T>(key: string) => ({
     callback(item);
     localStorage.setItem(key, JSON.stringify(items));
     return item;
-  },
-  find: (predicate: (item: T) => boolean): T | undefined => {
-    const items = JSON.parse(localStorage.getItem(key) || "[]") as T[];
-    return items.find(predicate);
   },
 });
 
@@ -87,6 +85,19 @@ const auth = {
   },
 };
 
+// Helper: check admin by session token
+function ensureAdmin(session_token: string) {
+  const userId = getUserIdFromSession(session_token);
+  if (!userId) {
+    throw new Error("Nieprawidłowy token sesji");
+  }
+  const user = UserStore.load().find((u) => u.id === userId);
+  if (!user || user.role !== "ADMIN") {
+    throw new Error("Brak uprawnień – wymagany ADMIN");
+  }
+  return user;
+}
+
 function getActiveUserWithRole(
   session_token: string
 ): UserWithPassword | undefined {
@@ -108,10 +119,10 @@ function isEmailUsed(email?: string): boolean {
 const toggleBlock = <T extends { isBlocked: boolean }>(
   store: ReturnType<typeof createStore<T>>,
   id: string,
-  status: boolean
+  shouldBlock: boolean
 ) => {
   return store.updateItem(id, (item) => {
-    item.isBlocked = !!status;
+    item.isBlocked = !!shouldBlock;
   });
 };
 
@@ -153,7 +164,7 @@ export const db = {
       phoneNumber,
       role,
       friendIds: [],
-      observedIds: [],
+      followedIds: [],
       isBlocked: false,
       bio,
     };
@@ -190,7 +201,7 @@ export const db = {
         "role",
         "bio",
         "friendIds",
-        "observedIds",
+        "followedIds",
         "isBlocked",
       ];
       allowedKeys.forEach((key) => {
@@ -301,7 +312,7 @@ export const db = {
     return !!updated && succeeded;
   },
 
-  toggleFriend: ({
+  addRelation: ({
     session_token,
     targetId,
   }: {
@@ -309,32 +320,59 @@ export const db = {
     targetId: string;
   }): boolean => {
     const userId = auth.getUserId(session_token);
+    if (userId === targetId) return false;
+
     const all = UserStore.load();
     const user = all.find((u) => u.id === userId);
     const target = all.find((u) => u.id === targetId);
 
     if (!user || !target) return false;
 
-    const isFriend = user.friendIds.includes(targetId);
+    let updatedFollowed = false;
+    if (!user.followedIds.includes(targetId)) {
+      user.followedIds.push(targetId);
+      updatedFollowed = true;
 
-    if (isFriend) {
-      user.friendIds = user.friendIds.filter((id) => id !== targetId);
-      target.friendIds = target.friendIds.filter((id) => id !== userId);
-    } else {
-      user.friendIds.push(targetId);
       db.addNotification({
         recipientId: targetId,
         senderId: userId,
-        message: `${user.name} wysłał Ci zaproszenie do znajomych`,
-        type: "FRIEND_INVITE",
+        message: `${user.name} zaczął${
+          user.name.endsWith("a") ? "a" : ""
+        } Cię obserwować`,
+        type: "FOLLOW",
       });
     }
 
+    // użytkownicy wzajemnie się obserwują
+    if (
+      user.followedIds.includes(targetId) &&
+      target.followedIds.includes(userId)
+    ) {
+      if (!user.friendIds.includes(targetId)) {
+        user.friendIds.push(targetId);
+        db.addNotification({
+          recipientId: targetId,
+          senderId: userId,
+          message: `${user.name} i Ty jesteście teraz znajomymi`,
+          type: "FRIEND",
+        });
+      }
+      if (!target.friendIds.includes(userId)) {
+        target.friendIds.push(userId);
+        db.addNotification({
+          recipientId: userId,
+          senderId: targetId,
+          message: `${target.name} i Ty jesteście teraz znajomymi`,
+          type: "FRIEND",
+        });
+      }
+    }
+
     UserStore.save(all);
-    return true;
+    return updatedFollowed;
   },
 
-  toggleObserve: ({
+  removeRelation: ({
     session_token,
     targetId,
   }: {
@@ -342,28 +380,113 @@ export const db = {
     targetId: string;
   }): boolean => {
     const userId = auth.getUserId(session_token);
+    if (userId === targetId) return false;
+
     const all = UserStore.load();
     const user = all.find((u) => u.id === userId);
     const target = all.find((u) => u.id === targetId);
 
     if (!user || !target) return false;
 
-    const isObserving = user.observedIds.includes(targetId);
+    let changed = false;
 
-    if (isObserving) {
-      user.observedIds = user.observedIds.filter((id) => id !== targetId);
-    } else {
-      user.observedIds.push(targetId);
+    if (
+      user.friendIds.includes(targetId) &&
+      target.friendIds.includes(userId)
+    ) {
+      user.friendIds = user.friendIds.filter((id) => id !== targetId);
+      target.friendIds = target.friendIds.filter((id) => id !== userId);
+      target.followedIds.push(userId);
+
+      changed = true;
       db.addNotification({
         recipientId: targetId,
         senderId: userId,
-        message: `${user.name} zaczął Cię obserwować`,
-        type: "OBSERVE",
+        message: `${user.name} nie jest już Twoim znajomym`,
+        type: "FRIEND",
       });
     }
 
+    if (user.followedIds.includes(targetId)) {
+      user.followedIds = user.followedIds.filter((id) => id !== targetId);
+      changed = true;
+    }
     UserStore.save(all);
-    return true;
+    return changed;
+  },
+
+  getRelationSuggestion: (session_token: string): string[] => {
+    const userId = auth.getUserId(session_token);
+    if (!userId) return [];
+
+    const allUsers = UserStore.load();
+    const user = allUsers.find((u) => u.id === userId);
+    if (!user) return [];
+
+    const myFriends = new Set(user.friendIds);
+    const myFollowed = new Set(user.followedIds);
+
+    const friendIdWeights: Record<string, number> = {};
+    const suggestedFollowedIds = new Set<string>();
+
+    // 1. Friends of friends: multiple appearances allowed (as in original)
+    for (const friendId of user.friendIds) {
+      const friend = allUsers.find((u) => u.id === friendId);
+      if (!friend) continue;
+
+      // znajomi znajomych z krotnością występowania
+      for (const fofId of friend.friendIds) {
+        if (
+          fofId !== userId &&
+          !myFriends.has(fofId) &&
+          !myFollowed.has(fofId)
+        ) {
+          friendIdWeights[fofId] = (friendIdWeights[fofId] || 0) + 1;
+        }
+      }
+    }
+
+    // obserwowani przez znajomych, nie będący w proponowanych znajomych znajomych
+    for (const friendId of user.friendIds) {
+      const friend = allUsers.find((u) => u.id === friendId);
+      if (!friend) continue;
+
+      for (const follId of friend.followedIds) {
+        if (
+          follId !== userId &&
+          !myFriends.has(follId) &&
+          !(follId in friendIdWeights) &&
+          !suggestedFollowedIds.has(follId)
+        ) {
+          suggestedFollowedIds.add(follId);
+        }
+      }
+    }
+
+    // spłaszczenie z powtórzeniami (tylko id znajomych znajomych)
+    let suggestions: string[] = [];
+    for (const [id, count] of Object.entries(friendIdWeights)) {
+      for (let i = 0; i < count; i++) {
+        suggestions.push(id);
+      }
+    }
+    // id znajomych znajomych się powtarzają dla zwiększenia prawdopodobieństwa wyboru,
+    // id followedIds przez znajomych są tylko raz jeżeli nie są w liście znajomych znajomych
+    suggestions = [...suggestions, ...Array.from(suggestedFollowedIds)];
+
+    if (suggestions.length === 0) return [];
+
+    const results: string[] = [];
+    const count = Math.min(5, new Set(suggestions).size);
+    for (let i = 0; i < count; i++) {
+      const idx = Math.floor(Math.random() * suggestions.length);
+      const pickedId = suggestions[idx];
+
+      results.push(pickedId);
+      suggestions = suggestions.filter((id) => id !== pickedId);
+    }
+
+    return results;
   },
 
   updatePostLike: ({
@@ -385,14 +508,19 @@ export const db = {
         post.likes = post.likes.filter((id) => id !== userId);
     });
 
-    const post = PostStore.find((post: Post) => post.id === postId);
-    const user = UserStore.find((user: User) => user.id === userId);
+    // Replacing deprecated usage of PostStore.find and UserStore.find:
+    const posts = PostStore.load();
+    const users = UserStore.load();
+    const post = posts.find((post: Post) => post.id === postId);
+    const user = users.find((user: User) => user.id === userId);
 
     if (post && user && action === "like" && post.authorId !== userId)
       db.addNotification({
         recipientId: post.authorId,
         senderId: userId,
-        message: `${user.name} polubił Twój post`,
+        message: `${user.name} polubił${
+          user.name.endsWith("a") ? "a" : ""
+        } Twój post`,
         type: "LIKE",
       });
 
@@ -420,14 +548,19 @@ export const db = {
       });
     });
 
-    const post = PostStore.find((post: Post) => post.id === postId);
-    const user = UserStore.find((user: User) => user.id === userId);
+    // Replacing deprecated usage of PostStore.find and UserStore.find:
+    const posts = PostStore.load();
+    const users = UserStore.load();
+    const post = posts.find((post: Post) => post.id === postId);
+    const user = users.find((user: User) => user.id === userId);
 
     if (post && user && post.authorId !== userId)
       db.addNotification({
         recipientId: post.authorId,
         senderId: userId,
-        message: `${user.name} skomentował Twój post`,
+        message: `${user.name} skomentował${
+          user.name.endsWith("a") ? "a" : ""
+        } Twój post`,
         type: "COMMENT",
       });
 
@@ -446,14 +579,18 @@ export const db = {
     });
   },
 
-  setUserBlocked: (userId: string, isBlocked: boolean) =>
-    toggleBlock(UserStore, userId, isBlocked),
+  setUserBlocked: (userId: string, doBlock: boolean) => {
+    toggleBlock(UserStore, userId, doBlock);
+    if (doBlock) {
+      db.broadcast("userBlocked", { userId });
+    }
+  },
 
-  setPostBlocked: (postId: string, isBlocked: boolean) => {
-    toggleBlock(PostStore, postId, isBlocked);
-
-    const event = new CustomEvent("postBlocked", { detail: { postId } });
-    window.dispatchEvent(event);
+  setPostBlocked: (postId: string, doBlock: boolean) => {
+    toggleBlock(PostStore, postId, doBlock);
+    if (doBlock) {
+      db.broadcast("postBlocked", { postId });
+    }
   },
 
   getUser: (id: string): User | undefined => {
@@ -467,6 +604,19 @@ export const db = {
     PostStore.load().find((p) => p.id === id),
 
   getPosts: (): Post[] => PostStore.load(),
+
+  // --- Add: getAllUsers for ADMIN only ---
+  getAllUsers: ({ session_token }: { session_token: string }): User[] => {
+    ensureAdmin(session_token);
+    return UserStore.load().map(({ password, ...rest }) => rest);
+  },
+
+  // --- Add: getAllPosts for ADMIN only ---
+  getAllPosts: ({ session_token }: { session_token: string }): Post[] => {
+    ensureAdmin(session_token);
+    let allPosts: Post[] = PostStore.load();
+    return allPosts;
+  },
 
   // Funkcja wyszukiwania użytkowników po imieniu i/lub nazwisku zaczynającym się od query (case-insensitive)
   searchUsers: (query: string): UserWithPassword[] => {
@@ -502,10 +652,26 @@ export const db = {
     return sessions.some((s) => s.session_token === session_token);
   },
 
-  broadcast: (type: "notif" | "chat") => {
-    const key = type === "notif" ? NOTIF_EVENT_KEY : CHAT_EVENT_KEY;
-    localStorage.setItem(key, Date.now().toString());
-    window.dispatchEvent(new Event(key));
+  broadcast: (
+    type: "notif" | "chat" | "postBlocked" | "userBlocked",
+    data?: any
+  ) => {
+    const eventKeyMap: Record<string, string> = {
+      notif: NOTIF_EVENT_KEY,
+      chat: CHAT_EVENT_KEY,
+      postBlocked: POST_BLOCKED_KEY,
+      userBlocked: USER_BLOCKED_KEY,
+    };
+
+    const key = eventKeyMap[type];
+    if (!key) return;
+
+    const payload =
+      data !== undefined ? JSON.stringify(data) : Date.now().toString();
+
+    localStorage.setItem(key, payload);
+    window.dispatchEvent(new CustomEvent(key, { detail: data }));
+    localStorage.removeItem(key);
   },
 
   addNotification: (
@@ -571,7 +737,7 @@ export const db = {
       .filter(
         (post) =>
           user?.friendIds.includes(post.authorId) ||
-          user?.observedIds.includes(post.authorId)
+          user?.followedIds.includes(post.authorId)
       )
       .sort((a, b) => b.createdAt - a.createdAt);
 
@@ -582,7 +748,7 @@ export const db = {
           post.isPublic &&
           post.authorId !== userId &&
           !user?.friendIds.includes(post.authorId) &&
-          !user?.observedIds.includes(post.authorId)
+          !user?.followedIds.includes(post.authorId)
       )
       .sort((a, b) => b.likes.length - a.likes.length);
 
@@ -596,6 +762,34 @@ export const db = {
     return feed;
   },
 
+  getUserPosts: ({
+    session_token,
+    userId,
+    timestamp,
+    amount = 10,
+    offset = 0,
+  }: {
+    session_token: string;
+    userId: string;
+    timestamp?: number;
+    amount?: number;
+    offset?: number;
+  }): Post[] | string[] => {
+    if (!userId) return [];
+
+    const allPosts = PostStore.load();
+    let filteredPosts = allPosts.filter(
+      (post: Post) =>
+        post.authorId === userId &&
+        !post.isBlocked &&
+        (typeof timestamp === "undefined" || post.createdAt <= timestamp)
+    );
+    filteredPosts = filteredPosts.sort((a, b) => b.createdAt - a.createdAt);
+
+    // Add batching
+    return filteredPosts.slice(offset, offset + amount);
+  },
+
   clear: () => {
     localStorage.removeItem(USERS_KEY);
     localStorage.removeItem(POSTS_KEY);
@@ -605,4 +799,4 @@ export const db = {
 };
 
 // ############################################# Development/testing
-export { UserStore, PostStore };
+// export { UserStore, PostStore };

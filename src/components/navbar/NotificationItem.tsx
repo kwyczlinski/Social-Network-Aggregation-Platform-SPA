@@ -1,13 +1,19 @@
+"use client";
+
 import { Notification } from "@/types/types";
 import { useRef } from "react";
+import Link from "next/link";
+import styles from "./NotificationItem.module.scss";
+
+interface NotificationItemProps {
+  notification: Notification;
+  markAsRead: (id: string) => void;
+}
 
 export function NotificationItem({
   notification,
   markAsRead,
-}: {
-  notification: Notification;
-  markAsRead: (id: string) => void;
-}) {
+}: NotificationItemProps) {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleMouseEnter = () => {
@@ -25,15 +31,47 @@ export function NotificationItem({
     }
   };
 
+  const isRelationChange =
+    (notification.type === "FRIEND" || notification.type === "FOLLOW") &&
+    notification.senderId;
+
+  const content = <span>{notification.message}</span>;
+
+  if (isRelationChange) {
+    return (
+      <Link
+        href={`/profile/${notification.senderId}`}
+        className={`${styles.notificationItem} ${
+          notification.isRead ? styles.read : styles.unread
+        }`}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        tabIndex={0}
+        role="button"
+        aria-label={
+          notification.isRead
+            ? "Read notification (click to view sender profile)"
+            : "Unread notification (click to view sender profile)"
+        }
+        prefetch={false}
+      >
+        {content}
+      </Link>
+    );
+  }
+
   return (
     <div
-      className={notification.isRead ? "read" : "unread"}
-      style={{
-        opacity: notification.isRead ? 0.5 : 1,
-        fontWeight: notification.isRead ? "normal" : "bold",
-      }}
+      className={`${styles.notificationItem} ${
+        notification.isRead ? styles.read : styles.unread
+      }`}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      tabIndex={0}
+      role="button"
+      aria-label={
+        notification.isRead ? "Read notification" : "Unread notification"
+      }
     >
       {notification.message}
     </div>

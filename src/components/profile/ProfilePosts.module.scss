@@ -1,0 +1,25 @@
+@use "../../styles/variables" as vars;
+
+.statusMessage {
+  padding: 2rem;
+  text-align: center;
+  font-weight: 600;
+  color: vars.$color-fg-light;
+
+  :global([data-theme="dark"]) & {
+    color: vars.$color-text-muted-dark; // Matches our secondary text
+  }
+}
+
+.footerSpinner {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem 0;
+}
+
+.loadingText {
+  @extend .statusMessage;
+  font-size: 1.125rem;
+}

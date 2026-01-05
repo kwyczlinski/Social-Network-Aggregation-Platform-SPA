@@ -1,0 +1,89 @@
+@use "../styles/variables" as vars;
+
+.container {
+  padding: 1rem;
+  border-radius: vars.$radius-main;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: vars.$transition-base;
+  border: 1px solid;
+
+  // Light Theme
+  background-color: white;
+  border-color: #dbeafe;
+  box-shadow: vars.$shadow-search;
+
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-surface-dark; // The gray-900 look
+    border-color: vars.$color-border-dark;
+    box-shadow: none;
+  }
+}
+
+.title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+
+  :global([data-theme="dark"]) & {
+    color: white;
+  }
+  :global([data-theme="light"]) & {
+    color: #1e3a8a;
+  }
+}
+
+.userList {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.5rem;
+  list-style: none;
+  padding: 0;
+  width: 100%;
+}
+
+.userItem {
+  flex: 1;
+  max-width: 120px;
+  min-width: 90px;
+  border-radius: vars.$radius-subtle;
+  transition: vars.$transition-base;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.03);
+    :global([data-theme="dark"]) & {
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+  }
+}
+
+.userLink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.25rem;
+  text-decoration: none;
+
+  &:hover .userName {
+    text-decoration: underline;
+    color: vars.$color-primary;
+  }
+}
+
+.userName {
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: center;
+  word-break: break-word;
+  line-height: 1.2;
+
+  :global([data-theme="dark"]) & {
+    color: #e5e7eb;
+  }
+  :global([data-theme="light"]) & {
+    color: vars.$color-fg-light;
+  }
+}

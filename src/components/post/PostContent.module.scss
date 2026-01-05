@@ -1,0 +1,53 @@
+/* src/components/post/PostContent.module.scss */
+@use "../../styles/variables" as vars;
+
+.postContainer {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.textContent {
+  font-size: 1rem; /* text-base */
+  line-height: 1.625; /* leading-relaxed */
+  white-space: pre-line; /* whitespace-pre-line */
+  margin-bottom: 0.5rem; /* mb-2 */
+  color: vars.$color-fg-light;
+
+  :global([data-theme="dark"]) & {
+    color: #e5e7eb; /* text-gray-200 preservation */
+  }
+}
+
+/* Base style for Image and Video borders/spacing */
+.mediaWrapper {
+  display: block; /* display: block */
+  width: 100%; /* w-full */
+  object-fit: contain; /* object-contain */
+  border: 1px solid;
+  border-radius: vars.$radius-subtle; /* rounded */
+
+  // Light theme colors
+  border-color: vars.$color-border-light;
+  background-color: #ffffff;
+
+  :global([data-theme="dark"]) & {
+    border-color: vars.$color-border-dark;
+    background-color: vars.$color-input-bg-dark;
+  }
+}
+
+.image {
+  margin-bottom: 0.25rem; /* mb-1 */
+}
+
+.video {
+  max-height: 24rem; /* max-h-96 */
+  margin-bottom: 0.5rem; /* mb-2 */
+}
+
+/* For content appearing under media */
+.contentPadding {
+  padding-left: 0;
+  padding-right: 0; /* px-0 */
+}

@@ -1,15 +1,32 @@
 import { useEffect } from "react";
 
-export function useLSEvent(type: "notif" | "chat", callback: () => void) {
+export function useLSEvent(
+  type: "notif" | "chat" | "postBlocked" | "userBlocked",
+  callback: (data?: any) => void
+) {
   useEffect(() => {
-    const eventKey =
-      type === "notif" ? "storage_notif_event" : "storage_chat_event";
+    const eventKeys = {
+      notif: "storage_notif_event",
+      chat: "storage_chat_event",
+      postBlocked: "storage_post_blocked_event",
+      userBlocked: "storage_user_blocked_event",
+    };
+
+    const eventKey = eventKeys[type];
 
     const handleEvent = (e: StorageEvent | Event) => {
       if (e instanceof StorageEvent) {
-        if (e.key === eventKey) callback();
+        if (e.key === eventKey) {
+          try {
+            const data = e.newValue ? JSON.parse(e.newValue) : undefined;
+            callback(data);
+          } catch {
+            callback();
+          }
+        }
       } else {
-        callback();
+        const data = (e as CustomEvent).detail;
+        callback(data);
       }
     };
 

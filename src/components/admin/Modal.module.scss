@@ -1,0 +1,95 @@
+@use "../../styles/variables" as vars;
+
+.modalContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* Centrowanie w poziomie */
+  justify-content: center; /* Centrowanie w pionie */
+  width: 100%;
+
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s ease-out;
+}
+
+.modalContainer {
+  position: relative;
+  width: 100%;
+  max-width: 56rem; // max-w-4xl
+  max-height: 90vh;
+  background-color: white;
+  border-radius: vars.$radius-main;
+  box-shadow: vars.$shadow-main;
+  border: 1px solid vars.$color-border-light;
+  overflow: hidden;
+  animation: slideUp 0.3s ease-out;
+
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-surface-dark;
+    border-color: vars.$color-border-dark;
+  }
+}
+
+.closeButton {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 10010;
+  padding: 0.5rem;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.1);
+  color: #374151;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.2);
+    transform: rotate(90deg);
+  }
+
+  :global([data-theme="dark"]) & {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.2);
+    }
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

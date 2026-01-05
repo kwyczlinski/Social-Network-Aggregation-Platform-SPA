@@ -1,21 +1,59 @@
+/* src/app/globals.scss */
+
+/* Import variables using @use so we can access them with the vars. prefix */
+@use "../styles/variables" as vars;
 @import "tailwindcss";
 
+/* Use the variables from vars for CSS custom properties */
 :root {
-  --theme-bg: #ffffff;
-  --theme-fg: #18181c;
+  --theme-bg: #{vars.$color-bg-light};
+  --theme-fg: #{vars.$color-fg-light};
+  --border-color: #{vars.$color-border-light};
+  --text-muted: #{vars.$color-text-muted-light};
 }
 
 [data-theme="dark"] {
-  --theme-bg: #18181c;
-  --theme-fg: #ffffff;
+  --theme-bg: #{vars.$color-bg-dark};
+  --theme-fg: #{vars.$color-fg-dark};
+  --border-color: #{vars.$color-border-dark};
+  --text-muted: #{vars.$color-text-muted-dark};
 }
 
 @layer base {
   body {
     background-color: var(--theme-bg);
     color: var(--theme-fg);
-    min-height: 100vh;
-    margin: 0;
-    font-family: sans-serif;
+    transition: background-color 0.3s ease;
   }
+}
+
+.Toastify__toast {
+  border-radius: vars.$radius-main;
+  font-family: inherit;
+  font-weight: 500;
+
+  &--dark {
+    background-color: vars.$color-surface-dark; // gray-900
+    color: #f9fafb;
+    border: 1px solid vars.$color-border-dark;
+  }
+
+  &--light {
+    background-color: white;
+    color: #1e3a8a;
+    border: 1px solid #dbeafe;
+  }
+}
+
+// Color coding for specific types
+.Toastify__toast--success.Toastify__toast--dark {
+  border-left: 4px solid vars.$color-primary;
+}
+
+.Toastify__toast--error.Toastify__toast--dark {
+  border-left: 4px solid vars.$color-danger;
+}
+
+.Toastify__progress-bar--dark {
+  background: vars.$color-primary;
 }

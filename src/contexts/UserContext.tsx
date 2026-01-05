@@ -3,6 +3,7 @@
 import { createContext, useState, ReactNode, use, useEffect } from "react";
 import { db } from "@/lib/db";
 import { toast } from "react-toastify";
+import { useLSEvent } from "@/hooks/useLSEvent";
 
 function setSessionToken(session_token: string, days = 7) {
   const expires = new Date(Date.now() + days * 864e5).toUTCString();
@@ -66,6 +67,12 @@ export const UserContextProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(false);
   }, []);
 
+  useLSEvent("userBlocked", (data) => {
+    if (data?.userId === user.userId) {
+      logout();
+      window.location.href = "/login";
+    }
+  });
   const setUser = (data: {
     session_token: string | null;
     userId: string | null;

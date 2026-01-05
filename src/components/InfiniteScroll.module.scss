@@ -1,0 +1,28 @@
+/* src/components/InfiniteScroll.module.scss */
+
+@use "../styles/variables" as vars;
+
+.itemWrapper {
+  min-height: 150px;
+  margin-bottom: 1rem;
+}
+
+.footerLoader {
+  height: 8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+
+  // Optional: Add a subtle fade-in for the spinner
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

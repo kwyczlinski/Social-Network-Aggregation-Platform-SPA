@@ -9,7 +9,7 @@ import { useState } from "react";
 import { db } from "@/lib/db";
 import { toast } from "react-toastify";
 import { ThemeToggle } from "@/components/navbar/ThemeToggle";
-// import { DarkModeButton } from "@/components/Navbar/ThemeToggle";
+import styles from "./RegisterPage.module.scss";
 
 // Regex do veryfikacji numeru telefonu
 const phoneRegExp = /^[+]?[(]?[0-9]{3}[)]?[-\s.]?[0-9]{3}[-\s.]?[0-9]{4,6}$/;
@@ -50,118 +50,126 @@ export default function RegisterPage() {
     handleSubmit,
     trigger,
     getValues,
+    setError,
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: yupResolver(schema),
     mode: "onBlur",
-    // zachowuje dane z inputów które nie są renderowane
-    shouldUnregister: false,
   });
 
-  // Krok 1 veryfikacji, sprawdzenie emaila/hasła przed krokiem 2
   const nextStep = async () => {
     const isValid = await trigger(["email", "password", "confirmPassword"]);
-    if (!isValid) {
-      toast.error("Verify typed in data", {
-        toastId: "register-error",
-      });
+    if (!isValid) return;
+
+    if (db.isEmailUsed(getValues("email"))) {
+      setError("email", { type: "manual", message: "Email is already used" });
       return;
     }
-
-    const currentEmail = getValues("email");
-    const isFree = !db.isEmailUsed(currentEmail);
-
-    !isFree
-      ? toast.error("Email is already used", {
-          toastId: "register-error",
-        })
-      : setStep(2);
+    setStep(2);
   };
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
-      db.addUser({
-        name: data.name,
-        surname: data.surname,
-        email: data.email,
-        password: data.password,
-        dateOfBirth: data.dateOfBirth,
-        phoneNumber: data.phoneNumber,
-        role: "USER",
-        bio: "",
-      });
-
-      // UX server simulation
+      db.addUser({ ...data, role: "USER", bio: "" });
       await new Promise((resolve) => setTimeout(resolve, 800));
-
       router.push("/login");
-    } catch (error: any) {
-      toast.error("Registration error try again later", {
-        toastId: "register-error",
-      });
+    } catch (error) {
+      toast.error("Registration error");
     }
   };
 
   return (
-    <div>
-      <ThemeToggle />
-      <div className="registration-container">
-        <h2>Create Account - Step {step} of 2</h2>
+    <div className={styles.container}>
+      <div className={styles.topBar}>
+        <ThemeToggle />
+      </div>
 
-        <form onSubmit={handleSubmit(onSubmit)}>
-          {step === 1 && (
-            <div className="step-one">
-              <input {...register("email")} type="email" placeholder="Email" />
-              <p className="error">{errors.email?.message}</p>
+      <form onSubmit={handleSubmit(onSubmit)} className={styles.formCard}>
+        <h2 className={styles.title}>Create Account - Step {step} of 2</h2>
 
-              <input
-                {...register("password")}
-                type="password"
-                placeholder="Password"
-              />
-              <p className="error">{errors.password?.message}</p>
+        {step === 1 && (
+          <>
+            <label className={styles.label}>Email</label>
+            <input
+              {...register("email")}
+              className={styles.inputField}
+              autoFocus
+            />
+            <p className={styles.error}>{errors.email?.message}</p>
 
-              <input
-                {...register("confirmPassword")}
-                type="password"
-                placeholder="Confirm Password"
-              />
-              <p className="error">{errors.confirmPassword?.message}</p>
+            <label className={styles.label}>Password</label>
+            <input
+              {...register("password")}
+              type="password"
+              className={styles.inputField}
+            />
+            <p className={styles.error}>{errors.password?.message}</p>
 
-              <button type="button" onClick={nextStep}>
+            <label className={styles.label}>Confirm Password</label>
+            <input
+              {...register("confirmPassword")}
+              type="password"
+              className={styles.inputField}
+            />
+            <p className={styles.error}>{errors.confirmPassword?.message}</p>
+
+            <div className={styles.centerBtnWrapper}>
+              <button
+                type="button"
+                className={styles.btnNext}
+                onClick={nextStep}
+              >
                 Next Step
               </button>
             </div>
-          )}
+          </>
+        )}
 
-          {step === 2 && (
-            <div className="step-two">
-              <input {...register("name")} placeholder="Name" />
-              <p className="error">{errors.name?.message}</p>
+        {step === 2 && (
+          <>
+            <label className={styles.label}>Name</label>
+            <input {...register("name")} className={styles.inputField} />
+            <p className={styles.error}>{errors.name?.message}</p>
 
-              <input {...register("surname")} placeholder="Surname" />
-              <p className="error">{errors.surname?.message}</p>
+            <label className={styles.label}>Surname</label>
+            <input {...register("surname")} className={styles.inputField} />
+            <p className={styles.error}>{errors.surname?.message}</p>
 
-              <input {...register("dateOfBirth")} type="date" />
-              <p className="error">{errors.dateOfBirth?.message}</p>
+            <label className={styles.label}>Date of Birth</label>
+            <input
+              {...register("dateOfBirth")}
+              type="date"
+              className={styles.inputField}
+            />
+            <p className={styles.error}>{errors.dateOfBirth?.message}</p>
 
-              <input {...register("phoneNumber")} placeholder="Phone Number" />
-              <p className="error">{errors.phoneNumber?.message}</p>
+            <label className={styles.label}>Phone Number</label>
+            <input {...register("phoneNumber")} className={styles.inputField} />
+            <p className={styles.error}>{errors.phoneNumber?.message}</p>
 
-              <div className="button-group">
-                <button type="button" onClick={() => setStep(1)}>
-                  Back
-                </button>
-                <button type="submit">Complete Registration</button>
-              </div>
+            <div className={styles.buttonGroup}>
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={() => setStep(1)}
+              >
+                Back
+              </button>
+              <button
+                type="submit"
+                className={styles.btnPrimary}
+                style={{ flex: 1.5 }}
+              >
+                Complete
+              </button>
             </div>
-          )}
-        </form>
+          </>
+        )}
 
-        <p>
-          Already have an account? <Link href="/login">Login</Link>
-        </p>
-      </div>
+        <Link href="/login" className={styles.link}>
+          Already have an account? Login
+        </Link>
+      </form>
     </div>
   );
 }

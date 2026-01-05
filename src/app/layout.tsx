@@ -4,6 +4,7 @@ import { UserContextProvider } from "@/contexts/UserContext";
 import { NotifProvider } from "@/contexts/NotificationContext";
 import { ThemeProvider } from "next-themes";
 import { ToastContainer } from "@/components/ToastContainer";
+import { PostsProvider } from "@/contexts/PostsContext";
 
 export const metadata: Metadata = {
   title: "Social Agregator",
@@ -42,7 +43,9 @@ export default function RootLayout({
           defaultTheme="system"
         >
           <UserContextProvider>
-            <NotifProvider>{children}</NotifProvider>
+            <NotifProvider>
+              <PostsProvider>{children}</PostsProvider>
+            </NotifProvider>
           </UserContextProvider>
           <ToastContainer />
         </ThemeProvider>

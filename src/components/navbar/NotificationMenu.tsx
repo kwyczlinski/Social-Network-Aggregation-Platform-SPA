@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { useNotifCtx } from "@/contexts/NotificationContext";
 import { useOutsideClick } from "@/hooks/useOutsideClick";
 import { NotificationItem } from "@/components/navbar/NotificationItem";
+import styles from "./NotificationMenu.module.scss";
 
 export function NotificationMenu() {
   const { notifications, unreadCount, markAsRead } = useNotifCtx();
@@ -13,23 +14,31 @@ export function NotificationMenu() {
   useOutsideClick(menuRef, () => setIsOpen(false), isOpen);
 
   return (
-    <div className="relative" ref={menuRef}>
-      <button onClick={() => setIsOpen(!isOpen)}>
-        🔔 {unreadCount > 0 && <span className="badge">{unreadCount}</span>}
+    <div className={styles.container} ref={menuRef}>
+      <button
+        onClick={() => setIsOpen((open) => !open)}
+        className={styles.trigger}
+        aria-label="Notifications"
+      >
+        <span className={styles.icon}>🔔</span>
+        {unreadCount > 0 && <span className={styles.badge}>{unreadCount}</span>}
       </button>
+
       {isOpen && (
-        <div className="dropdown">
-          {notifications.length === 0 ? (
-            <p>Brak powiadomień</p>
-          ) : (
-            notifications.map((n) => (
-              <NotificationItem
-                key={n.id}
-                notification={n}
-                markAsRead={markAsRead}
-              />
-            ))
-          )}
+        <div className={styles.dropdown}>
+          <div className={styles.scrollArea}>
+            {notifications.length === 0 ? (
+              <p className={styles.emptyText}>Brak powiadomień</p>
+            ) : (
+              notifications.map((n) => (
+                <NotificationItem
+                  key={n.id}
+                  notification={n}
+                  markAsRead={markAsRead}
+                />
+              ))
+            )}
+          </div>
         </div>
       )}
     </div>

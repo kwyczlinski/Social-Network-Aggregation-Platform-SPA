@@ -1,0 +1,74 @@
+@use "@/styles/variables" as vars;
+
+.thumbnail {
+  position: relative;
+  height: 3.5rem; // h-14
+  width: 3.5rem;
+  margin-left: 0.75rem;
+  flex-shrink: 0;
+  border-radius: vars.$radius-subtle;
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.2s ease-in-out;
+  border: 2px solid transparent;
+  background-color: #e5e7eb;
+
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-surface-dark;
+  }
+
+  &:hover {
+    transform: scale(1.05);
+    border-color: vars.$color-primary;
+  }
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s;
+
+  .thumbnail:hover & {
+    background-color: rgba(0, 0, 0, 0.4);
+  }
+}
+
+.cinemaWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 2rem;
+
+  // zamiast background-color: #000;
+  background-color: vars.$color-bg-light;
+
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-bg-dark; // gray-950
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    max-height: 80vh;
+    border-radius: vars.$radius-subtle;
+    box-shadow: vars.$shadow-main;
+
+    :global([data-theme="dark"]) & {
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+  }
+}
+
+.playIcon {
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-left: 8px solid white;
+  border-bottom: 5px solid transparent;
+  margin-left: 2px;
+}

@@ -4,11 +4,13 @@ type PostsState = {
   posts: Post[];
   isLoading: boolean;
   offset: number;
+  hasMore: boolean;
   sessionTimestamp: number;
+  userId?: string;
 };
 
 export type PostsAction =
-  | { type: "LOAD_MORE_POSTS"; payload: Post[] }
+  | { type: "LOAD_MORE_POSTS"; payload: { posts: Post[]; hasMore: boolean } }
   | { type: "BLOCK_POST"; payload: string }
   | { type: "OPTIMISTIC_LIKE"; payload: { postId: string; userId: string } }
   | { type: "ROLLBACK_LIKE"; payload: { postId: string; userId: string } }
@@ -25,6 +27,7 @@ export type PostsAction =
   | { type: "DECREASE_OFFSET"; payload: number }
   | { type: "SET_OFFSET"; payload: number }
   | { type: "SET_SESSION_TIMESTAMP"; payload: number }
+  | { type: "SET_USER_ID"; payload: string | undefined }
   | {
       type: "OPTIMISTIC_POLL_VOTE";
       payload: { postId: string; userId: string; optionId: string };
@@ -40,16 +43,24 @@ export function postsReducer(
 ): PostsState {
   switch (action.type) {
     case "LOAD_MORE_POSTS": {
+      const { posts: newPosts, hasMore } = action.payload;
+      if (newPosts.length === 0) {
+        return { ...state, isLoading: false, hasMore: false };
+      }
       const existingIds = new Set(state.posts.map((p) => p.id));
-      const uniqueNew = action.payload.filter((p) => !existingIds.has(p.id));
+      const uniqueNew = newPosts.filter((p) => !existingIds.has(p.id));
+      const newOffset =
+        state.offset === 0 ? newPosts.length : state.offset + uniqueNew.length;
       return {
         ...state,
-        posts: [...state.posts, ...uniqueNew],
+        posts: state.offset === 0 ? newPosts : [...state.posts, ...uniqueNew],
+        hasMore,
+        isLoading: false,
+        offset: newOffset,
       };
     }
 
     case "BLOCK_POST": {
-      // posty mogą się zapętlić, zmiana offsetu o liczbę postów
       const numberBlocked = state.posts.filter(
         (p) => p.id === action.payload
       ).length;
@@ -67,10 +78,7 @@ export function postsReducer(
         posts: state.posts.map((p) =>
           p.id === action.payload.postId &&
           !p.likes.includes(action.payload.userId)
-            ? {
-                ...p,
-                likes: [...p.likes, action.payload.userId],
-              }
+            ? { ...p, likes: [...p.likes, action.payload.userId] }
             : p
         ),
       };
@@ -90,7 +98,7 @@ export function postsReducer(
         ),
       };
 
-    case "OPTIMISTIC_COMMENT": {
+    case "OPTIMISTIC_COMMENT":
       return {
         ...state,
         posts: state.posts.map((p) =>
@@ -110,9 +118,8 @@ export function postsReducer(
             : p
         ),
       };
-    }
 
-    case "ROLLBACK_COMMENT": {
+    case "ROLLBACK_COMMENT":
       return {
         ...state,
         posts: state.posts.map((p) =>
@@ -126,30 +133,27 @@ export function postsReducer(
             : p
         ),
       };
-    }
 
     case "OPTIMISTIC_POLL_VOTE": {
       const { postId, userId, optionId } = action.payload;
       return {
         ...state,
-        posts: state.posts.map((post: Post) => {
+        posts: state.posts.map((post) => {
           if (post.id !== postId || !post.pollOptions) return post;
-
-          const updatedOptions = post.pollOptions.map((opt) => {
-            if (opt.id === optionId) {
-              const votes = opt.votes.includes(userId)
-                ? opt.votes
-                : [...opt.votes, userId];
-              return { ...opt, votes };
-            } else {
-              return { ...opt, votes: opt.votes.filter((v) => v !== userId) };
-            }
-          });
-
-          return {
-            ...post,
-            pollOptions: updatedOptions,
-          };
+          const pollOptions = post.pollOptions.map((opt) =>
+            opt.id === optionId
+              ? {
+                  ...opt,
+                  votes: opt.votes.includes(userId)
+                    ? opt.votes
+                    : [...opt.votes, userId],
+                }
+              : {
+                  ...opt,
+                  votes: opt.votes.filter((v) => v !== userId),
+                }
+          );
+          return { ...post, pollOptions };
         }),
       };
     }
@@ -158,57 +162,44 @@ export function postsReducer(
       const { postId, userId, optionId } = action.payload;
       return {
         ...state,
-        posts: state.posts.map((post: Post) => {
+        posts: state.posts.map((post) => {
           if (post.id !== postId || !post.pollOptions) return post;
-          return {
-            ...post,
-            pollOptions: post.pollOptions.map((opt) =>
-              opt.id === optionId
-                ? { ...opt, votes: opt.votes.filter((vote) => vote !== userId) }
-                : opt
-            ),
-          };
+          const pollOptions = post.pollOptions.map((opt) =>
+            opt.id === optionId
+              ? { ...opt, votes: opt.votes.filter((vote) => vote !== userId) }
+              : opt
+          );
+          return { ...post, pollOptions };
         }),
       };
     }
 
     case "RESET_POSTS":
-      // Ustawiamy posts na pustą tablicę i offset na zero (po refreshu)
       return {
         ...state,
         posts: [],
         offset: 0,
+        hasMore: true,
+        isLoading: false,
       };
 
     case "SET_LOADING":
-      return {
-        ...state,
-        isLoading: action.payload,
-      };
+      return { ...state, isLoading: action.payload };
 
     case "INCREASE_OFFSET":
-      return {
-        ...state,
-        offset: state.offset + action.payload,
-      };
+      return { ...state, offset: state.offset + action.payload };
 
     case "DECREASE_OFFSET":
-      return {
-        ...state,
-        offset: state.offset - action.payload,
-      };
+      return { ...state, offset: state.offset - action.payload };
 
     case "SET_OFFSET":
-      return {
-        ...state,
-        offset: action.payload,
-      };
+      return { ...state, offset: action.payload };
 
     case "SET_SESSION_TIMESTAMP":
-      return {
-        ...state,
-        sessionTimestamp: action.payload,
-      };
+      return { ...state, sessionTimestamp: action.payload };
+
+    case "SET_USER_ID":
+      return { ...state, userId: action.payload };
 
     default:
       return state;

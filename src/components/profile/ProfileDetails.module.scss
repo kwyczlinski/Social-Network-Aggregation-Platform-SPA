@@ -1,0 +1,47 @@
+@use "../../styles/variables" as vars;
+
+.detailsContainer {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  font-weight: 400;
+
+  // Use the light text variable
+  color: vars.$color-fg-light;
+
+  :global([data-theme="dark"]) & {
+    // Use the muted dark variable we defined for secondary text
+    color: vars.$color-text-muted-dark;
+  }
+}
+
+.metadataRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.separator {
+  // Use the border color for the dot so it's very subtle
+  color: vars.$color-border-light;
+
+  :global([data-theme="dark"]) & {
+    color: vars.$color-border-dark;
+  }
+}
+
+.bio {
+  display: block;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  font-style: italic;
+
+  // Use the primary color subtly for the bio to give it personality
+  border-top: 1px solid rgba(vars.$color-primary, 0.1);
+
+  :global([data-theme="dark"]) & {
+    color: vars.$color-fg-dark;
+    border-top-color: vars.$color-border-dark;
+  }
+}

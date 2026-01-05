@@ -1,0 +1,63 @@
+/* src/components/post/PostTopBar.module.scss */
+@use "../../styles/variables" as vars;
+
+.topBar {
+  display: flex;
+  align-items: center;
+  gap: 1rem; /* spacing(2) -> 16px */
+  margin-bottom: 1rem; /* spacing(2) -> 16px */
+}
+
+.infoColumn {
+  display: flex;
+  flex-direction: column;
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 0.5rem; /* spacing(1) -> 8px */
+  row-gap: 0.2rem; /* Prevents overlapping if the date wraps to a second line */
+
+  .timestamp {
+    color: #bbb; /* text.disabled light */
+    font-size: 0.75rem; // Slightly smaller on mobile
+
+    @media (min-width: 768px) {
+      font-size: 0.85rem;
+    }
+
+    :global([data-theme="dark"]) & {
+      color: #555; /* text.disabled dark */
+    }
+  }
+}
+
+.authorLink {
+  text-decoration: none;
+  color: vars.$color-fg-light;
+  font-weight: 600;
+  font-size: 1rem; /* typography.body1 */
+  margin-right: 0.5rem;
+  transition: opacity 0.2s;
+
+  &:hover {
+    opacity: 0.8;
+  }
+
+  :global([data-theme="dark"]) & {
+    color: vars.$color-fg-dark;
+  }
+}
+
+.visibility {
+  color: vars.$color-text-muted-light;
+  font-size: 0.8rem; /* typography.caption */
+  margin-right: 0.5rem;
+  cursor: help;
+
+  :global([data-theme="dark"]) & {
+    color: vars.$color-text-muted-dark;
+  }
+}

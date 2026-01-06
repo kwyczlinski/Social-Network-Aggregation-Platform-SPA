@@ -3,24 +3,22 @@
 import { useUserCtx } from "@/contexts/UserContext";
 import Link from "next/link";
 import { ThemeToggle } from "./ThemeToggle";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import styles from "./ProfileButton.module.scss";
+import { useOutsideClick } from "@/hooks/useOutsideClick";
 
 export function ProfileButton() {
   const { userId, logout } = useUserCtx();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleGlobalClick = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleGlobalClick);
-    return () => document.removeEventListener("mousedown", handleGlobalClick);
-  }, [open]);
+  useOutsideClick(
+    menuRef,
+    () => {
+      if (open) setOpen(false);
+    },
+    open === true
+  );
 
   return (
     <div className={styles.container} ref={menuRef}>

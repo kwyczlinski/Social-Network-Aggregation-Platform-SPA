@@ -1,0 +1,145 @@
+@use "../../styles/variables" as vars;
+
+.card {
+  background-color: white;
+  border: 1px solid vars.$color-border-light;
+  border-radius: vars.$radius-main;
+  padding: 1.5rem;
+  box-shadow: vars.$shadow-subtle;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: vars.$transition-base;
+
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-surface-dark; // gray-900
+    border-color: vars.$color-border-dark;
+    box-shadow: vars.$shadow-dark;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: vars.$shadow-main;
+  }
+
+  &.past {
+    opacity: 0.8;
+    background-color: #f9fafb; // gray-50
+    border-style: dashed;
+    pointer-events: none;
+
+    :global([data-theme="dark"]) & {
+      background-color: rgba(vars.$color-bg-dark, 0.4);
+      filter: grayscale(0.3);
+    }
+  }
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.date {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: vars.$color-primary;
+}
+
+.participantCount {
+  font-size: 0.75rem;
+  color: #6b7280; // gray-500
+  background: rgba(0, 0, 0, 0.05);
+  padding: 0.25rem 0.6rem;
+  border-radius: 20px;
+
+  :global([data-theme="dark"]) & {
+    background: rgba(255, 255, 255, 0.05);
+    color: vars.$color-text-muted-dark;
+  }
+}
+
+.title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0;
+  color: #111827;
+
+  :global([data-theme="dark"]) & {
+    color: vars.$color-fg-dark;
+  }
+}
+
+.location {
+  font-size: 0.875rem;
+  color: #4b5563;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+
+  :global([data-theme="dark"]) & {
+    color: vars.$color-text-muted-dark;
+  }
+}
+
+.description {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: #374151;
+  margin-top: 0.5rem;
+
+  :global([data-theme="dark"]) & {
+    color: #d1d5db; // gray-300
+  }
+}
+
+.joinBtn {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border-radius: vars.$radius-subtle;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  // Default: Join (Primary Blue)
+  background-color: vars.$color-primary;
+  color: white;
+
+  &:hover {
+    background-color: vars.$color-primary-hover;
+    transform: scale(1.01);
+  }
+
+  &.active {
+    // Already taking part: (Danger Red)
+    background-color: transparent;
+    border: 1px solid #ef4444; // rose-500
+    color: #ef4444;
+
+    &:hover {
+      background-color: rgba(239, 68, 68, 0.1);
+    }
+  }
+}
+
+.finishedLabel {
+  margin-top: 1rem;
+  padding: 0.5rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #9ca3af;
+  border: 1px solid #e5e7eb;
+  border-radius: vars.$radius-subtle;
+  text-transform: uppercase;
+
+  :global([data-theme="dark"]) & {
+    border-color: vars.$color-border-dark;
+  }
+}

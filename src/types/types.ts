@@ -68,10 +68,12 @@ export interface Notification {
   createdAt: number;
 }
 
-export type Event = {
+export type SocialEvent = {
   id: string;
+  organiserId: string;
   title: string;
   description: string;
-  date: string; // ISO format: "2024-05-20T18:00:00Z"
-  participants: string[]; // Lista ID użytkowników
+  date: string;
+  location: string;
+  participants: string[];
 };

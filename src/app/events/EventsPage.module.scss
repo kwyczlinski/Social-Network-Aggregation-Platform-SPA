@@ -1,0 +1,123 @@
+@use "../../styles/variables" as vars;
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+  min-height: 100vh;
+}
+
+.sectionTitle {
+  font-size: 1.75rem;
+  font-weight: 800;
+  margin: 3rem 0 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #111827; // Light theme default
+
+  :global([data-theme="dark"]) & {
+    color: vars.$color-fg-dark;
+  }
+
+  span {
+    font-size: 1rem;
+    font-weight: 500;
+    color: vars.$color-text-muted-dark;
+    opacity: 0.6;
+  }
+
+  &::before {
+    content: "";
+    width: 6px;
+    height: 1.75rem;
+    background: vars.$color-primary;
+    border-radius: 4px;
+    box-shadow: 0 0 10px rgba(vars.$color-primary, 0.3);
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 2rem;
+}
+
+.empty {
+  text-align: center;
+  padding: 5rem 2rem;
+  border-radius: vars.$radius-main;
+  border: 2px dashed #e5e7eb;
+  color: #6b7280;
+
+  :global([data-theme="dark"]) & {
+    border-color: vars.$color-border-dark;
+    background: rgba(255, 255, 255, 0.02);
+    color: vars.$color-text-muted-dark;
+  }
+}
+
+.divider {
+  margin: 6rem 0 3rem;
+  border: 0;
+  height: 1px;
+  // We keep the gradient, but we'll use a pseudo-element to "cut" the hole
+  background: linear-gradient(
+    to right,
+    transparent,
+    #e5e7eb 15%,
+    #e5e7eb 85%,
+    transparent
+  );
+  position: relative;
+  overflow: visible; // Ensure label isn't clipped
+
+  :global([data-theme="dark"]) & {
+    background: linear-gradient(
+      to right,
+      transparent,
+      vars.$color-border-dark 15%,
+      vars.$color-border-dark 85%,
+      transparent
+    );
+  }
+
+  &::after {
+    content: "ZAKOŃCZONE";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    // THE KEY FIXES:
+    background-color: white;
+    padding: 0 1.25rem; // Horizontal padding creates the "gap" in the line
+
+    color: #9ca3af;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    white-space: nowrap; // Prevents text wrapping errors
+
+    :global([data-theme="dark"]) & {
+      // Must match your exact page background to hide the line underneath
+      background-color: vars.$color-bg-dark;
+      color: #4b5563;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding-top: 2rem;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .sectionTitle {
+    font-size: 1.4rem;
+  }
+}

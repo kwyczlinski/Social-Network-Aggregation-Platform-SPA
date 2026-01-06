@@ -1,12 +1,13 @@
 // Emulacja "bazy danych" w przeglądarce, wykorzystującej localStorage
 
-import type {
-  User,
-  Post,
-  UserRole,
-  PostType,
-  Session,
-  Notification,
+import {
+  type User,
+  type Post,
+  type UserRole,
+  type PostType,
+  type Session,
+  type Notification,
+  SocialEvent,
 } from "@/types/types";
 
 // klucze localStorage dla różnych encji
@@ -14,16 +15,24 @@ const USERS_KEY = "social_aggregator_users";
 const POSTS_KEY = "social_aggregator_posts";
 const SESSIONS_KEY = "social_aggregator_sessions";
 const NOTIFICATIONS_KEY = "social_aggregator_notifications";
+const SOCIAL_EVENTS_KEY = "social_aggregator_social_events";
 
 // Klucze pomocnicze dla szyny zdarzeń
 const NOTIF_EVENT_KEY = "storage_notif_event";
 const CHAT_EVENT_KEY = "storage_chat_event";
 const POST_BLOCKED_KEY = "storage_post_blocked_event";
 const USER_BLOCKED_KEY = "storage_user_blocked_event";
+const SOCIAL_EVENT_CHANGE_KEY = "storage_social_event_change_event";
 
 // dodawanie pustych localStorage
 if (typeof window !== "undefined") {
-  [USERS_KEY, POSTS_KEY, SESSIONS_KEY, NOTIFICATIONS_KEY].forEach((key) => {
+  [
+    USERS_KEY,
+    POSTS_KEY,
+    SESSIONS_KEY,
+    NOTIFICATIONS_KEY,
+    SOCIAL_EVENTS_KEY,
+  ].forEach((key) => {
     if (!localStorage.getItem(key)) {
       localStorage.setItem(key, JSON.stringify([]));
     }
@@ -58,28 +67,29 @@ const UserStore = createStore<UserWithPassword>(USERS_KEY);
 const PostStore = createStore<Post>(POSTS_KEY);
 const SessionStore = createStore<Session>(SESSIONS_KEY);
 const NotificationStore = createStore<Notification>(NOTIFICATIONS_KEY);
+const SocialEventStore = createStore<SocialEvent>(SOCIAL_EVENTS_KEY);
 
 function generateId(): string {
   return `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function getUserIdFromSession(session_token: string): string | undefined {
-  const sessions = SessionStore.load();
-  const session = sessions.find((s) => s.session_token === session_token);
-  return session?.userId;
-}
-
 const auth = {
-  getUserId: (session_token: string): string => {
-    const id = getUserIdFromSession(session_token);
-    if (!id) throw new Error("Nie znaleziono aktywnej sesji.");
-    return id;
+  verifySessionToken: (session_token: string): boolean => {
+    if (!session_token) return false;
+    const sessions = SessionStore.load();
+    return sessions.some((s) => s.session_token === session_token);
+  },
+  getUserId: (session_token: string): string | undefined => {
+    if (!session_token) return undefined;
+    const sessions = SessionStore.load();
+    const session = sessions.find((s) => s.session_token === session_token);
+    return session?.userId;
   },
   ensureOwner: (
-    item: { ownerId?: string; authorId?: string },
+    item: { ownerId?: string; authorId?: string; organiserId?: string },
     userId: string
   ) => {
-    const ownerId = item.ownerId || item.authorId;
+    const ownerId = item.ownerId || item.authorId || item.organiserId;
     if (ownerId !== userId)
       throw new Error("Brak uprawnień (nie jesteś właścicielem)");
   },
@@ -87,9 +97,9 @@ const auth = {
 
 // Helper: check admin by session token
 function ensureAdmin(session_token: string) {
-  const userId = getUserIdFromSession(session_token);
+  const userId = auth.getUserId(session_token);
   if (!userId) {
-    throw new Error("Nieprawidłowy token sesji");
+    throw new Error("Nie znaleziono sesji");
   }
   const user = UserStore.load().find((u) => u.id === userId);
   if (!user || user.role !== "ADMIN") {
@@ -101,7 +111,7 @@ function ensureAdmin(session_token: string) {
 function getActiveUserWithRole(
   session_token: string
 ): UserWithPassword | undefined {
-  const userId = getUserIdFromSession(session_token);
+  const userId = auth.getUserId(session_token);
   if (!userId) return undefined;
   return UserStore.load().find((u) => u.id === userId);
 }
@@ -174,15 +184,17 @@ export const db = {
   },
 
   getUserIdFromSession: (session_token: string) =>
-    getUserIdFromSession(session_token),
+    auth.getUserId(session_token),
 
   patchUser: (
     session_token: string,
     updates: Partial<Omit<UserWithPassword, "id" | "password">>
-  ): UserWithPassword => {
+  ): boolean => {
     const userId = auth.getUserId(session_token);
+    if (!userId) return false;
 
-    return UserStore.updateItem(userId, (user) => {
+    let didUpdate = false;
+    const result = UserStore.updateItem(userId, (user) => {
       if (
         typeof updates.email === "string" &&
         updates.email !== user.email &&
@@ -207,9 +219,11 @@ export const db = {
       allowedKeys.forEach((key) => {
         if (typeof updates[key] !== "undefined") {
           (user as any)[key] = updates[key];
+          didUpdate = true;
         }
       });
     });
+    return Boolean(result && didUpdate);
   },
 
   createSession: ({
@@ -252,6 +266,9 @@ export const db = {
     isPublic?: boolean;
   }): Post => {
     const userId = auth.getUserId(session_token);
+    if (!userId) {
+      throw new Error("Nieprawidłowy token sesji lub użytkownik niezalogowany");
+    }
     const users = UserStore.load();
     const user = users.find((u) => u.id === userId);
     if (!user) throw new Error("Nie znaleziono użytkownika");
@@ -271,6 +288,181 @@ export const db = {
     posts.push(post);
     PostStore.save(posts);
     return post;
+  },
+
+  // Create a social event
+  createSocialEvent: ({
+    session_token,
+    title,
+    description,
+    date,
+    location,
+  }: {
+    session_token: string;
+    title: string;
+    description: string;
+    date: string;
+    location: string;
+  }): SocialEvent => {
+    const userId = auth.getUserId(session_token);
+    if (!userId) {
+      throw new Error("Nieprawidłowy token sesji lub użytkownik niezalogowany");
+    }
+
+    const events = SocialEventStore.load();
+    const event: SocialEvent = {
+      id: generateId(),
+      organiserId: userId,
+      title,
+      description,
+      date,
+      location,
+      participants: [userId], // creator joins by default
+    };
+    events.push(event);
+    SocialEventStore.save(events);
+    return event;
+  },
+
+  // Edit a social event (creator or ADMIN)
+  updateSocialEvent: ({
+    session_token,
+    eventId,
+    updates,
+  }: {
+    session_token: string;
+    eventId: string;
+    updates: Partial<Omit<SocialEvent, "id" | "creatorId" | "participants">>;
+  }): SocialEvent => {
+    const userId = auth.getUserId(session_token);
+    const event = SocialEventStore.load().find((e) => e.id === eventId);
+    if (!event) throw new Error("Nie znaleziono wydarzenia");
+    if (event.organiserId !== userId) {
+      // allow admin override to edit any event
+      const user = UserStore.load().find((u) => u.id === userId);
+      if (!user || user.role !== "ADMIN")
+        throw new Error("Brak uprawnień do edycji wydarzenia");
+    }
+    return SocialEventStore.updateItem(eventId, (existing) => {
+      Object.assign(existing, updates);
+    });
+  },
+
+  // Delete a social event (creator or ADMIN)
+  deleteSocialEvent: ({
+    session_token,
+    eventId,
+  }: {
+    session_token: string;
+    eventId: string;
+  }) => {
+    const userId = auth.getUserId(session_token);
+    const events = SocialEventStore.load();
+    const idx = events.findIndex((e) => e.id === eventId);
+    if (idx === -1) throw new Error("Nie znaleziono wydarzenia");
+    const event = events[idx];
+    if (event.organiserId !== userId) {
+      // allow admin override
+      const user = UserStore.load().find((u) => u.id === userId);
+      if (!user || user.role !== "ADMIN")
+        throw new Error("Brak uprawnień do usunięcia wydarzenia");
+    }
+    events.splice(idx, 1);
+    SocialEventStore.save(events);
+  },
+  // User takes part in event
+  takePartInSocialEvent: ({
+    session_token,
+    eventId,
+  }: {
+    session_token: string;
+    eventId: string;
+  }): boolean => {
+    const userId = auth.getUserId(session_token);
+    if (!userId) return false;
+
+    let updatedParticipants: string[] = [];
+
+    const result = !!SocialEventStore.updateItem(eventId, (event) => {
+      if (!event.participants) event.participants = []; // Dodatkowe zabezpieczenie
+      if (!event.participants.includes(userId)) {
+        event.participants.push(userId);
+      }
+      updatedParticipants = [...event.participants]; // Kopiujemy nową listę
+    });
+
+    if (result) {
+      db.broadcast("eventChange", {
+        eventId,
+        participants: updatedParticipants, // To jest kluczowe dla useLSEvent!
+        type: "takePart",
+      });
+    }
+    return result;
+  },
+
+  // User withdraws from event
+  withdrawFromSocialEvent: ({
+    session_token,
+    eventId,
+  }: {
+    session_token: string;
+    eventId: string;
+  }): boolean => {
+    const userId = auth.getUserId(session_token);
+    let updatedParticipants: string[] = [];
+
+    const result = !!SocialEventStore.updateItem(eventId, (event) => {
+      if (event.participants) {
+        event.participants = event.participants.filter((uid) => uid !== userId);
+        updatedParticipants = [...event.participants];
+      }
+    });
+
+    if (result) {
+      db.broadcast("eventChange", {
+        eventId,
+        participants: updatedParticipants, // To jest kluczowe dla useLSEvent!
+        type: "withdraw",
+      });
+    }
+    return result;
+  },
+
+  getSocialEvents: ({
+    session_token,
+  }: {
+    session_token: string;
+  }): SocialEvent[] => {
+    const userId = auth.getUserId(session_token);
+    if (!userId) {
+      return [];
+    }
+    return SocialEventStore.load();
+  },
+
+  getClosestSignedEvent: ({
+    session_token,
+  }: {
+    session_token: string;
+  }): SocialEvent | null => {
+    const userId = auth.getUserId(session_token);
+    if (!userId) {
+      return null;
+    }
+    const events = SocialEventStore.load();
+    const now = new Date();
+    const signedEvents = events.filter(
+      (e) =>
+        Array.isArray(e.participants) &&
+        e.participants.includes(userId) &&
+        new Date(e.date) >= now
+    );
+    if (signedEvents.length === 0) return null;
+    signedEvents.sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+    );
+    return signedEvents[0];
   },
 
   pollVote: ({
@@ -320,7 +512,7 @@ export const db = {
     targetId: string;
   }): boolean => {
     const userId = auth.getUserId(session_token);
-    if (userId === targetId) return false;
+    if (!userId || userId === targetId) return false;
 
     const all = UserStore.load();
     const user = all.find((u) => u.id === userId);
@@ -380,7 +572,7 @@ export const db = {
     targetId: string;
   }): boolean => {
     const userId = auth.getUserId(session_token);
-    if (userId === targetId) return false;
+    if (!userId || userId === targetId) return false;
 
     const all = UserStore.load();
     const user = all.find((u) => u.id === userId);
@@ -647,13 +839,11 @@ export const db = {
   },
 
   validateSessionToken: (session_token: string): boolean => {
-    if (!session_token) return false;
-    const sessions = SessionStore.load();
-    return sessions.some((s) => s.session_token === session_token);
+    return auth.verifySessionToken(session_token);
   },
 
   broadcast: (
-    type: "notif" | "chat" | "postBlocked" | "userBlocked",
+    type: "notif" | "chat" | "postBlocked" | "userBlocked" | "eventChange",
     data?: any
   ) => {
     const eventKeyMap: Record<string, string> = {
@@ -661,6 +851,7 @@ export const db = {
       chat: CHAT_EVENT_KEY,
       postBlocked: POST_BLOCKED_KEY,
       userBlocked: USER_BLOCKED_KEY,
+      eventChange: SOCIAL_EVENT_CHANGE_KEY,
     };
 
     const key = eventKeyMap[type];
@@ -690,7 +881,8 @@ export const db = {
   },
 
   getUserNotifications: (session_token: string): Notification[] => {
-    const userId = getUserIdFromSession(session_token);
+    const userId = auth.getUserId(session_token);
+    if (!userId) return [];
     const all = NotificationStore.load();
     return all.filter((n: Notification) => n.recipientId === userId);
   },
@@ -702,7 +894,7 @@ export const db = {
   },
 
   deleteAllUserNotifications: (session_token: string) => {
-    const userId = getUserIdFromSession(session_token);
+    const userId = auth.getUserId(session_token);
     if (!userId) return;
     const all = NotificationStore.load();
     const filtered = all.filter((n: Notification) => n.recipientId !== userId);
@@ -720,7 +912,7 @@ export const db = {
     offset?: number;
     timestamp: number;
   }): Post[] => {
-    const userId = getUserIdFromSession(session_token);
+    const userId = auth.getUserId(session_token);
     if (!userId) return [];
 
     const user = UserStore.load().find(
@@ -775,6 +967,7 @@ export const db = {
     amount?: number;
     offset?: number;
   }): Post[] | string[] => {
+    if (!auth.verifySessionToken(session_token)) return [];
     if (!userId) return [];
 
     const allPosts = PostStore.load();
@@ -795,6 +988,7 @@ export const db = {
     localStorage.removeItem(POSTS_KEY);
     localStorage.removeItem(SESSIONS_KEY);
     localStorage.removeItem(NOTIFICATIONS_KEY);
+    localStorage.removeItem(SOCIAL_EVENTS_KEY);
   },
 };
 

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 export function useLSEvent(
-  type: "notif" | "chat" | "postBlocked" | "userBlocked",
+  type: "notif" | "chat" | "postBlocked" | "userBlocked" | "eventChange",
   callback: (data?: any) => void
 ) {
   useEffect(() => {
@@ -10,6 +10,7 @@ export function useLSEvent(
       chat: "storage_chat_event",
       postBlocked: "storage_post_blocked_event",
       userBlocked: "storage_user_blocked_event",
+      eventChange: "storage_social_event_change_event",
     };
 
     const eventKey = eventKeys[type];

@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { toast } from "react-toastify";
 import { useLSEvent } from "@/hooks/useLSEvent";
 
-function setSessionToken(session_token: string, days = 7) {
+function setSessionToken(session_token: string, days = 1) {
   const expires = new Date(Date.now() + days * 864e5).toUTCString();
   document.cookie = `session_token=${encodeURIComponent(
     session_token

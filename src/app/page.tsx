@@ -37,18 +37,16 @@ import styles from "./Home.module.scss";
 
 export default function Home() {
   return (
-    <main className={styles.mainLayout}>
-      <LoginGuard>
-        <header>
-          <Navbar />
-        </header>
+    <LoginGuard>
+      <main className={styles.mainLayout}>
+        <Navbar />
 
         <section className={styles.feedContainer}>
           {/* <TestSendNotifButton /> */}
           <RelationSuggestion />
           <InfiniteScroll />
         </section>
-      </LoginGuard>
-    </main>
+      </main>
+    </LoginGuard>
   );
 }

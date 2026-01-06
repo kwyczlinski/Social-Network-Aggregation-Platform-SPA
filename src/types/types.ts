@@ -56,6 +56,7 @@ export interface Conversation {
 export interface Session {
   session_token: string;
   userId: string;
+  expiration: number;
 }
 
 export interface Notification {

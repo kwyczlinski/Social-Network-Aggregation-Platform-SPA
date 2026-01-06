@@ -77,10 +77,13 @@ const auth = {
   verifySessionToken: (session_token: string): boolean => {
     if (!session_token) return false;
     const sessions = SessionStore.load();
-    return sessions.some((s) => s.session_token === session_token);
+    const session = sessions.find((s) => s.session_token === session_token);
+    if (!session) return false;
+    const now = Date.now();
+    return session.expiration > now;
   },
   getUserId: (session_token: string): string | undefined => {
-    if (!session_token) return undefined;
+    if (!auth.verifySessionToken(session_token)) return undefined;
     const sessions = SessionStore.load();
     const session = sessions.find((s) => s.session_token === session_token);
     return session?.userId;
@@ -247,7 +250,12 @@ export const db = {
     }
     if (user.isBlocked) throw new Error("Konto zablokowane");
     const session_token = generateId();
-    sessions.push({ session_token: session_token, userId: user.id });
+    const expiration = Date.now() + 24 * 60 * 60 * 1000;
+    sessions.push({
+      session_token: session_token,
+      userId: user.id,
+      expiration,
+    });
     SessionStore.save(sessions);
     return [session_token, user.id];
   },

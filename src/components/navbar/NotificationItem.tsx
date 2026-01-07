@@ -16,11 +16,17 @@ export function NotificationItem({
 }: NotificationItemProps) {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const markReadIfUnread = () => {
+    if (!notification.isRead) {
+      markAsRead(notification.id);
+    }
+  };
+
   const handleMouseEnter = () => {
     if (!notification.isRead) {
       timerRef.current = setTimeout(() => {
         markAsRead(notification.id);
-      }, 300);
+      }, 200);
     }
   };
 
@@ -46,6 +52,7 @@ export function NotificationItem({
         }`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
+        onClick={markReadIfUnread}
         tabIndex={0}
         role="button"
         aria-label={
@@ -67,6 +74,7 @@ export function NotificationItem({
       }`}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      onClick={markReadIfUnread}
       tabIndex={0}
       role="button"
       aria-label={

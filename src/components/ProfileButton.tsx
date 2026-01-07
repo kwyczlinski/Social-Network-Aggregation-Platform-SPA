@@ -2,7 +2,7 @@
 
 import { useUserCtx } from "@/contexts/UserContext";
 import Link from "next/link";
-import { ThemeToggle } from "./ThemeToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useState, useRef } from "react";
 import styles from "./ProfileButton.module.scss";
 import { useOutsideClick } from "@/hooks/useOutsideClick";

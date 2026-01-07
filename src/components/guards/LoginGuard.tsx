@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/Spinner";
 import { toast } from "react-toastify";
 import { useUserCtx } from "@/contexts/UserContext";
+import { db } from "@/lib/db";
 import styles from "./Guard.module.scss";
 
 export function LoginGuard({ children }: { children: React.ReactNode }) {
@@ -14,7 +15,8 @@ export function LoginGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isLoading) return;
 
-    if (!session_token) {
+    const session_valid = db.validateSessionToken(session_token);
+    if (!session_valid) {
       toast.error("Sesja wygasła, zaloguj się", {
         toastId: "login-guard",
       });

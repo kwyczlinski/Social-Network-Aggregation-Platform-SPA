@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { useUserCtx } from "@/contexts/UserContext";
 import { LoginGuard } from "@/components/guards/LoginGuard";
 import { Navbar } from "@/components/navbar";
+import { FriendsSidebar } from "@/components/chat/FriendsSidebar";
 
 export default function EventsPage() {
   const [events, setEvents] = useState<SocialEvent[]>([]);
@@ -46,6 +47,8 @@ export default function EventsPage() {
   return (
     <LoginGuard>
       <Navbar />
+      <FriendsSidebar />
+
       <main className={styles.container}>
         <header>
           <h1 className={styles.sectionTitle}>

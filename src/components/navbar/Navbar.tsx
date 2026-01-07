@@ -2,7 +2,7 @@
 
 import { Search } from "@/components/navbar/Search";
 import { Logo } from "@/components/navbar/Logo";
-import { ProfileButton } from "@/components/navbar/ProfileButton";
+import { ProfileButton } from "@/components/ProfileButton";
 import { NotificationMenu } from "@/components/navbar/NotificationMenu";
 import { EventsLink } from "@/components/navbar/EventsLink";
 import styles from "./Navbar.module.scss";

@@ -57,7 +57,6 @@ export const PostsProvider: React.FC<{ children: React.ReactNode }> = ({
     (options?: { userId?: string }) => {
       const isResetting = options && Object.hasOwn(options, "userId");
 
-      // 1. Blokada: Jeśli już ładuje lub brak więcej danych (i to nie reset)
       if (!isResetting && (state.isLoading || !state.hasMore)) {
         return;
       }
@@ -99,7 +98,6 @@ export const PostsProvider: React.FC<{ children: React.ReactNode }> = ({
           dispatch({ type: "SET_USER_ID", payload: options.userId });
         }
 
-        // TYLKO JEDEN DISPATCH - Reducer zajmie się resztą (offsetem i loadingiem)
         dispatch({
           type: "LOAD_MORE_POSTS",
           payload: { posts, hasMore },

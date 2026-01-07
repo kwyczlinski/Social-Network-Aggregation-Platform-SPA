@@ -112,6 +112,9 @@
   border: 1px solid #f3f4f6;
   background-color: white;
   transition: all 0.2s;
+  gap: 1rem; // Ensure there is always a gap between info and button
+  width: 100%; // Force full width
+  min-width: 0; // Crucial for flex children responsiveness
 
   &:hover {
     box-shadow: vars.$shadow-main;
@@ -131,6 +134,21 @@
   :global([data-theme="dark"]) & {
     background-color: #111827;
     border-color: #1f2937;
+  }
+
+  // On small screens, wrap children instead of stacking vertically,
+  // so all content is visible and wraps naturally instead of hiding/overflowing.
+  @media (max-width: vars.$breakpoint-sm) {
+    flex-wrap: wrap;
+    flex-direction: row; // Keep row direction, allow wrapping
+
+    > * {
+      width: auto;
+      margin-top: 0 !important;
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+      // No forced margin-top for non-first-child: let wrapping handle spacing
+    }
   }
 }
 
@@ -163,13 +181,30 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  min-width: 0;
+  min-width: 0; // Allows the text inside to shrink
+  flex: 1; // Take up available space
+
+  // Let preview and text wrap under block button on small screens,
+  // but don't hide anything, just allow natural wrapping of contents.
+  @media (max-width: vars.$breakpoint-sm) {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
 }
 
 .textData {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  min-width: 0; // Critical: allows children like .primaryText to truncate
+  flex: 1;
+
+  // On small screens, just allow it to take full width as needed
+  @media (max-width: vars.$breakpoint-sm) {
+    width: 100%;
+  }
 }
 
 .nameRow {
@@ -190,9 +225,11 @@
 
 .primaryText {
   font-weight: 700;
+  // This will now work correctly because parent has min-width: 0
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  display: block;
 }
 
 .idText {

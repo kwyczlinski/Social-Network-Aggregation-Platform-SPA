@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { GuestGuard } from "@/components/guards/GuestGuard";
 import { toast } from "react-toastify";
 import { useUserCtx } from "@/contexts/UserContext";
-import { ThemeToggle } from "@/components/navbar/ThemeToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import styles from "./LoginPage.module.scss";
 
 interface LoginFormData {

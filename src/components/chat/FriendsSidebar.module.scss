@@ -1,0 +1,232 @@
+@use "@/styles/variables" as vars;
+
+.sidebar {
+  position: fixed;
+  top: 80px;
+  left: 0;
+  width: 300px;
+  // Fixed height to prevent "ghost pipe" jumps, but background is on innerWrapper
+  height: calc(100vh - 100px);
+  display: flex;
+  flex-direction: column;
+  z-index: 3;
+  pointer-events: none;
+  // Transition for the width of the hit-area
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &.collapsed {
+    width: 40px; // Keeps a small hit-area for the toggle button
+
+    .innerWrapper {
+      transform: translateX(-105%); // Slide fully off-screen
+      opacity: 0;
+    }
+  }
+}
+
+.innerWrapper {
+  pointer-events: auto;
+  background-color: white;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 0 16px 16px 0; // Flat against left edge
+  box-shadow: 10px 0 30px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: fit-content;
+  max-height: 100%;
+  overflow: hidden;
+  position: relative;
+
+  // Closing Animation
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-bg-dark;
+    border-color: vars.$color-border-dark;
+    box-shadow: 10px 0 40px rgba(0, 0, 0, 0.3);
+  }
+}
+
+.toggleBtn {
+  position: fixed;
+  // Lock the vertical position so it never jumps up/down
+  top: 90px;
+  left: 0;
+
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+  cursor: pointer;
+  pointer-events: auto;
+
+  background-color: vars.$color-primary;
+  color: white;
+  border: none;
+  border-radius: 0 12px 12px 0;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
+
+  // High-performance transition for smooth movement
+  transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-radius 0.4s ease,
+    width 0.2s ease;
+
+  // Dot on the collapsed bump
+  &.hasUnread::after {
+    content: "";
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 8px;
+    height: 8px;
+    background-color: vars.$color-primary;
+    border-radius: 50%;
+    border: 2px solid white;
+    display: none;
+
+    .sidebar.collapsed & {
+      display: block;
+    }
+
+    :global([data-theme="dark"]) & {
+      border-color: vars.$color-bg-dark;
+    }
+  }
+
+  &:hover {
+    width: 38px;
+  }
+
+  // When the sidebar is NOT collapsed (Open)
+  .sidebar:not(.collapsed) & {
+    // Move the button exactly to the edge of the 300px sidebar
+    left: 300px;
+    // Shift it back slightly so it overlaps the border like a "pull tab"
+    transform: translateX(-50%);
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+  }
+
+  svg {
+    stroke: currentColor;
+    // Prevent the icon from jumping during the button resize
+    transition: transform 0.2s ease;
+  }
+
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-surface-dark;
+    border-color: vars.$color-border-dark;
+
+    .sidebar:not(.collapsed) & {
+      background-color: vars.$color-primary;
+      color: white;
+    }
+  }
+}
+
+.conversationList {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 0;
+  overflow-y: auto;
+
+  &::-webkit-scrollbar {
+    width: 3px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 10px;
+  }
+}
+
+.convItem {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.02);
+  }
+  :global([data-theme="dark"]) &:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+}
+
+.avatarWrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.unreadDot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: vars.$color-primary;
+  border: 2px solid white;
+
+  :global([data-theme="dark"]) & {
+    border-color: vars.$color-bg-dark;
+  }
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  opacity: 1;
+  transform: translateX(0);
+
+  &.hidden {
+    opacity: 0;
+    transform: translateX(-10px);
+    pointer-events: none;
+    // This prevents the text from pushing the width
+    // while the sidebar is animating closed
+    white-space: nowrap;
+    overflow: hidden;
+  }
+}
+
+.nameRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #111827;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  :global([data-theme="dark"]) & {
+    color: vars.$color-fg-dark;
+  }
+}
+
+.time {
+  font-size: 0.65rem;
+  color: #9ca3af;
+}
+
+.lastMsg {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

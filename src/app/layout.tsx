@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.scss";
-import { UserContextProvider } from "@/contexts/UserContext";
+import { UserProvider } from "@/contexts/UserContext";
 import { NotifProvider } from "@/contexts/NotificationContext";
 import { ThemeProvider } from "next-themes";
 import { ToastContainer } from "@/components/ToastContainer";
 import { PostsProvider } from "@/contexts/PostsContext";
+import { ChatProvider } from "@/contexts/ChatContext";
+import { ChatModal } from "@/components/chat/ChatModal";
 
 export const metadata: Metadata = {
   title: "Social Agregator",
@@ -42,11 +44,14 @@ export default function RootLayout({
           storageKey="dark_mode"
           defaultTheme="system"
         >
-          <UserContextProvider>
+          <UserProvider>
             <NotifProvider>
-              <PostsProvider>{children}</PostsProvider>
+              <ChatProvider>
+                <PostsProvider>{children}</PostsProvider>
+                <ChatModal />
+              </ChatProvider>
             </NotifProvider>
-          </UserContextProvider>
+          </UserProvider>
           <ToastContainer />
         </ThemeProvider>
       </body>

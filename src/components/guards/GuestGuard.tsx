@@ -5,21 +5,25 @@ import { useRouter } from "next/navigation";
 import { useUserCtx } from "@/contexts/UserContext";
 import { Spinner } from "@/components/Spinner";
 import { toast } from "react-toastify";
+import { db } from "@/lib/db";
 import styles from "./Guard.module.scss";
 
 export function GuestGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { session_token, isLoading } = useUserCtx();
+  const { session_token, isLoading, clearUser } = useUserCtx();
 
   useEffect(() => {
     if (isLoading) return;
 
-    if (session_token) {
+    const session_valid = db.validateSessionToken(session_token);
+    if (session_valid) {
       toast.info("Jesteś już zalogowany", {
         autoClose: 500,
         toastId: "guest-guard",
       });
       router.push("/");
+    } else {
+      clearUser();
     }
   }, [session_token, isLoading, router]);
 

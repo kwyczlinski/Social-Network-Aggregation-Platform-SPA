@@ -38,9 +38,8 @@ export interface Post {
   createdAt: number;
 }
 
-export interface ChatMessage {
+export interface Message {
   id: string;
-  recipientId: string;
   senderId: string;
   text: string;
   timestamp: number;
@@ -49,8 +48,14 @@ export interface ChatMessage {
 export interface Conversation {
   id: string;
   participantIds: string[];
-  messages: ChatMessage[];
-  lastMessageTimestamp: number;
+  messages: Message[];
+  isRead: boolean;
+}
+
+export interface ConversationPreview {
+  friendId: string;
+  lastMessage?: Message;
+  isRead: boolean;
 }
 
 export interface Session {

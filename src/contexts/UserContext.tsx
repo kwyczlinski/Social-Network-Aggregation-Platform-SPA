@@ -34,11 +34,12 @@ export type UserContextType = {
     userId: string | null;
   }) => void;
   logout: () => void;
+  clearUser: () => void;
 };
 
 const UserContext = createContext<UserContextType | null>(null);
 
-export const UserContextProvider = ({ children }: { children: ReactNode }) => {
+export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUserData] = useState<{
     session_token: string | null;
     userId: string | null;
@@ -85,6 +86,13 @@ export const UserContextProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const clearUser = () => {
+    const session_token = getSessionToken();
+    if (session_token) db.removeSession(session_token);
+    deleteSessionToken();
+    setUserData({ session_token: null, userId: null });
+  };
+
   const logout = () => {
     const session_token = getSessionToken();
     if (session_token) db.removeSession(session_token);
@@ -105,6 +113,7 @@ export const UserContextProvider = ({ children }: { children: ReactNode }) => {
         isLoading,
         setUser,
         logout,
+        clearUser,
       }}
     >
       {children}
@@ -115,7 +124,7 @@ export const UserContextProvider = ({ children }: { children: ReactNode }) => {
 export function useUserCtx() {
   const context = use(UserContext);
   if (!context) {
-    throw new Error("useUserContext must be used within UserContextProvider");
+    throw new Error("useUserContext must be used within UserProvider");
   }
   return context;
 }

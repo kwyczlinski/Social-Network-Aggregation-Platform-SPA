@@ -28,3 +28,9 @@
 .icon {
   font-size: 1.25rem; // text-xl
 }
+
+@media (max-width: 500px) {
+  .logoLink span:not(.icon) {
+    display: none;
+  }
+}

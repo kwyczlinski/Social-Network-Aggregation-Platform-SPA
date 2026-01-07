@@ -9,6 +9,7 @@ import { ProfileFrame } from "@/components/profile/ProfileFrame";
 import { LoginGuard } from "@/components/guards/LoginGuard";
 import { ProfilePosts } from "@/components/profile/ProfilePosts";
 import styles from "./UserProfile.module.scss";
+import { FriendsSidebar } from "@/components/chat/FriendsSidebar";
 
 export default function UserProfilePage() {
   const { userId } = useParams<{ userId: string }>();
@@ -31,9 +32,8 @@ export default function UserProfilePage() {
   return (
     <main className={styles.profileLayout}>
       <LoginGuard>
-        <header>
-          <Navbar />
-        </header>
+        <Navbar />
+        <FriendsSidebar />
 
         <div className={styles.contentWrapper}>
           <div className={styles.container}>

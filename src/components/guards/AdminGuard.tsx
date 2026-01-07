@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 
 export function AdminGuard({ children }: { children: React.ReactNode }) {
   const { session_token, userId, isLoading } = useUserCtx();
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null); // null = sprawdzam
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (isLoading) return;

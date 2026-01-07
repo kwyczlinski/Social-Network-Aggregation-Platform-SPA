@@ -8,6 +8,8 @@ import {
   type Session,
   type Notification,
   SocialEvent,
+  type Message,
+  type Conversation,
 } from "@/types/types";
 
 // klucze localStorage dla różnych encji
@@ -16,13 +18,14 @@ const POSTS_KEY = "social_aggregator_posts";
 const SESSIONS_KEY = "social_aggregator_sessions";
 const NOTIFICATIONS_KEY = "social_aggregator_notifications";
 const SOCIAL_EVENTS_KEY = "social_aggregator_social_events";
+const CONVERSATIONS_KEY = "social_aggregator_conversations";
 
 // Klucze pomocnicze dla szyny zdarzeń
 const NOTIF_EVENT_KEY = "storage_notif_event";
-const CHAT_EVENT_KEY = "storage_chat_event";
 const POST_BLOCKED_KEY = "storage_post_blocked_event";
 const USER_BLOCKED_KEY = "storage_user_blocked_event";
 const SOCIAL_EVENT_CHANGE_KEY = "storage_social_event_change_event";
+const CONVERSATIONS_EVENT_KEY = "storage_convarsations_event";
 
 // dodawanie pustych localStorage
 if (typeof window !== "undefined") {
@@ -32,6 +35,7 @@ if (typeof window !== "undefined") {
     SESSIONS_KEY,
     NOTIFICATIONS_KEY,
     SOCIAL_EVENTS_KEY,
+    CONVERSATIONS_KEY,
   ].forEach((key) => {
     if (!localStorage.getItem(key)) {
       localStorage.setItem(key, JSON.stringify([]));
@@ -68,13 +72,14 @@ const PostStore = createStore<Post>(POSTS_KEY);
 const SessionStore = createStore<Session>(SESSIONS_KEY);
 const NotificationStore = createStore<Notification>(NOTIFICATIONS_KEY);
 const SocialEventStore = createStore<SocialEvent>(SOCIAL_EVENTS_KEY);
+const ConversationStore = createStore<Conversation>(CONVERSATIONS_KEY);
 
 function generateId(): string {
   return `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 const auth = {
-  verifySessionToken: (session_token: string): boolean => {
+  verifySessionToken: (session_token: string | null): boolean => {
     if (!session_token) return false;
     const sessions = SessionStore.load();
     const session = sessions.find((s) => s.session_token === session_token);
@@ -87,14 +92,6 @@ const auth = {
     const sessions = SessionStore.load();
     const session = sessions.find((s) => s.session_token === session_token);
     return session?.userId;
-  },
-  ensureOwner: (
-    item: { ownerId?: string; authorId?: string; organiserId?: string },
-    userId: string
-  ) => {
-    const ownerId = item.ownerId || item.authorId || item.organiserId;
-    if (ownerId !== userId)
-      throw new Error("Brak uprawnień (nie jesteś właścicielem)");
   },
 };
 
@@ -138,6 +135,10 @@ const toggleBlock = <T extends { isBlocked: boolean }>(
     item.isBlocked = !!shouldBlock;
   });
 };
+
+function createConversationId(ids: string[]) {
+  return ids.slice().sort().join("_");
+}
 
 // ---- API ----
 
@@ -298,7 +299,141 @@ export const db = {
     return post;
   },
 
-  // Create a social event
+  sendMessage: ({
+    session_token,
+    conversationId,
+    text,
+  }: {
+    session_token: string;
+    conversationId: string;
+    text: string;
+  }): boolean => {
+    const userId = auth.getUserId(session_token);
+    if (!userId) return false;
+
+    const conversations = ConversationStore.load();
+    const conv = conversations.find((c) => c.id === conversationId);
+    if (!conv || !conv.participantIds.includes(userId)) return false;
+
+    const message: Message = {
+      id: generateId(),
+      senderId: userId,
+      text,
+      timestamp: Date.now(),
+    };
+    conv.messages.push(message);
+    conv.isRead = false;
+    ConversationStore.save(conversations);
+
+    db.broadcast("chat", {
+      conversationId: conv.id,
+      message,
+    });
+
+    const targetId = new Array(...conv.participantIds).filter(
+      (id) => id !== userId
+    )[0];
+
+    const user = db.getUser(userId);
+    if (user)
+      db.addNotification({
+        recipientId: targetId,
+        senderId: userId,
+        message: `${user.name} wysłał${
+          user.name.endsWith("a") ? "a" : ""
+        } Tobie wiadomość`,
+        type: "MESSAGE",
+      });
+
+    return true;
+  },
+
+  // Create a conversation with a friend if it doesn't exist. Returns Conversation.
+  createConversation: (
+    session_token: string,
+    friendId: string
+  ): Conversation | null => {
+    const userId = auth.getUserId(session_token);
+    if (!userId || userId === friendId) return null;
+
+    const users = UserStore.load();
+    const thisUser = users.find((u) => u.id === userId);
+    const friendUser = users.find((u) => u.id === friendId);
+    if (
+      !thisUser ||
+      !friendUser ||
+      thisUser.isBlocked ||
+      friendUser.isBlocked ||
+      !thisUser.friendIds.includes(friendId)
+    )
+      return null;
+
+    const convId = createConversationId([userId, friendId]);
+    let allConvs = ConversationStore.load();
+    let conv = allConvs.find((c) => c.id === convId);
+
+    if (!conv) {
+      conv = {
+        id: convId,
+        participantIds: [userId, friendId],
+        messages: [],
+        isRead: true,
+      };
+      allConvs.push(conv);
+      ConversationStore.save(allConvs);
+    }
+
+    return conv;
+  },
+
+  // Get a conversation by its id, only if the user is a participant.
+  getConversation: (
+    session_token: string,
+    conversationId: string
+  ): Conversation | null => {
+    const userId = auth.getUserId(session_token);
+    if (!userId) return null;
+
+    const conv = ConversationStore.load().find((c) => c.id === conversationId);
+    if (!conv || !conv.participantIds.includes(userId)) return null;
+
+    // Optionally, check if any user is blocked
+    const users = UserStore.load();
+    const [userA, userB] = conv.participantIds.map((id) =>
+      users.find((u) => u.id === id)
+    );
+    if (!userA || !userB || userA.isBlocked || userB.isBlocked) return null;
+
+    return conv;
+  },
+
+  // Pobiera wszystkie rozmowy użytkownika od razu
+  getConversations: (session_token: string): Conversation[] => {
+    const userId = auth.getUserId(session_token);
+    if (!userId) return [];
+    return ConversationStore.load().filter((c) =>
+      c.participantIds.includes(userId)
+    );
+  },
+
+  // Mark a conversation as read by conversationId (must be participant)
+  markConversationRead: (
+    session_token: string,
+    conversationId: string
+  ): boolean => {
+    const userId = auth.getUserId(session_token);
+    if (!userId) return false;
+
+    const conversations = ConversationStore.load();
+    const conv = conversations.find((c) => c.id === conversationId);
+
+    if (!conv || !conv.participantIds.includes(userId)) return false;
+
+    conv.isRead = true;
+    ConversationStore.save(conversations);
+    return true;
+  },
+
   createSocialEvent: ({
     session_token,
     title,
@@ -807,13 +942,21 @@ export const db = {
 
   // --- Add: getAllUsers for ADMIN only ---
   getAllUsers: ({ session_token }: { session_token: string }): User[] => {
-    ensureAdmin(session_token);
+    try {
+      ensureAdmin(session_token);
+    } catch (err) {
+      return [];
+    }
     return UserStore.load().map(({ password, ...rest }) => rest);
   },
 
   // --- Add: getAllPosts for ADMIN only ---
   getAllPosts: ({ session_token }: { session_token: string }): Post[] => {
-    ensureAdmin(session_token);
+    try {
+      ensureAdmin(session_token);
+    } catch (err) {
+      return [];
+    }
     let allPosts: Post[] = PostStore.load();
     return allPosts;
   },
@@ -846,7 +989,7 @@ export const db = {
     SessionStore.save(newSessions);
   },
 
-  validateSessionToken: (session_token: string): boolean => {
+  validateSessionToken: (session_token: string | null): boolean => {
     return auth.verifySessionToken(session_token);
   },
 
@@ -856,7 +999,7 @@ export const db = {
   ) => {
     const eventKeyMap: Record<string, string> = {
       notif: NOTIF_EVENT_KEY,
-      chat: CHAT_EVENT_KEY,
+      chat: CONVERSATIONS_EVENT_KEY,
       postBlocked: POST_BLOCKED_KEY,
       userBlocked: USER_BLOCKED_KEY,
       eventChange: SOCIAL_EVENT_CHANGE_KEY,
@@ -997,8 +1140,6 @@ export const db = {
     localStorage.removeItem(SESSIONS_KEY);
     localStorage.removeItem(NOTIFICATIONS_KEY);
     localStorage.removeItem(SOCIAL_EVENTS_KEY);
+    localStorage.removeItem(CONVERSATIONS_KEY);
   },
 };
-
-// ############################################# Development/testing
-// export { UserStore, PostStore };

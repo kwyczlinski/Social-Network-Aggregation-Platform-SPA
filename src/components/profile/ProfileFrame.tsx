@@ -29,7 +29,6 @@ export function ProfileFrame({
     <div className={styles.card}>
       <div className={styles.header}>
         <ProfilePicture user={user} size={64} />{" "}
-        {/* Increased size for profile view */}
         <div className={styles.info}>
           <h1>
             {user.name}

@@ -1,8 +1,8 @@
 @use "../../styles/variables" as vars;
 
 .card {
-  max-width: 42rem; // max-w-2xl
-  margin: 0 auto 2rem; // mb-8
+  max-width: 42rem;
+  margin: 0 auto 2rem;
   padding: 1.5rem;
   border-radius: vars.$radius-main;
   transition: vars.$transition-base;
@@ -10,7 +10,6 @@
 
   background-color: vars.$color-bg-light;
   border-color: vars.$color-border-light;
-  // Fallback for undefined $shadow-main
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.07), 0 1px 2px 0 rgba(0, 0, 0, 0.03);
 
   :global([data-theme="dark"]) & {
@@ -23,26 +22,31 @@
 
 .header {
   display: flex;
-  gap: 1rem;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 1rem;
   margin-bottom: 1.5rem;
 }
 
 .info {
-  display: flex;
-  flex-direction: column;
+  flex: 1;
+  min-width: 150px;
 
   h1 {
-    font-size: 1.5rem; // text-2xl
+    font-size: 1.5rem;
     font-weight: 700;
-    line-height: 1.2;
     margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   p {
+    margin: 0;
     font-size: 0.875rem;
-    margin-top: 0.25rem;
     color: vars.$color-text-muted-light;
+    word-break: break-all;
 
     :global([data-theme="dark"]) & {
       color: vars.$color-text-muted-dark;
@@ -51,5 +55,16 @@
 }
 
 .actionWrapper {
+  flex-shrink: 0;
   margin-left: auto;
+
+  @media (max-width: 480px) {
+    margin-left: 0;
+    margin-top: 0.5rem;
+    width: 100%;
+
+    :global(.btn) {
+      width: 100%;
+    }
+  }
 }

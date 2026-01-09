@@ -4,10 +4,8 @@ import { createContext, useEffect, useState, use } from "react";
 import { useUserCtx } from "@/contexts/UserContext";
 import { useLSEvent } from "@/hooks/useLSEvent";
 import { db } from "@/lib/db";
+import { createConversationId } from "@/lib/utils";
 import { Conversation, Message } from "@/types";
-
-// Pomocnicza funkcja (taka sama jak w DB)
-const getConvId = (id1: string, id2: string) => [id1, id2].sort().join("_");
 
 type ChatContextType = {
   conversations: Conversation[];
@@ -21,7 +19,7 @@ type ChatContextType = {
 
 const ChatContext = createContext<ChatContextType | null>(null);
 
-export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
+export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { session_token, userId } = useUserCtx();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [success, setSuccess] = useState<boolean>(false);
@@ -43,7 +41,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       );
       return (
         found || {
-          id: [userId, fId].sort().join("_"),
+          id: createConversationId(userId, fId),
           participantIds: [userId, fId],
           messages: [],
           isRead: true,
@@ -54,6 +52,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     setConversations(fullChatList);
   }, [session_token, userId]);
 
+  // aktualizacja wiadomości w czacie
   useLSEvent(
     "chat",
     (payload: { conversationId: string; message: Message }) => {
@@ -95,12 +94,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [conversations, activeFriendId, session_token, userId]);
 
-  // Ujednolicona funkcja send
   const send = (friendId: string, text: string) => {
     if (!session_token || !userId) return;
 
-    // 1. DB tworzy/pobiera konwersację (ID będzie takie samo jak nasze wirtualne)
-    const conv = db.createConversation(session_token, friendId);
+    const conv = db.getConversation(session_token, friendId);
 
     if (conv) {
       const ok = db.sendMessage({
@@ -111,7 +108,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (ok) {
         const newMessage: Message = {
-          id: Date.now().toString(), // lub wyciągnij id z db
+          id: Date.now().toString(), // localne ID wiadomości
           senderId: userId,
           text,
           timestamp: Date.now(),
@@ -133,21 +130,23 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     setActiveFriendId(friendId);
 
     if (session_token && userId) {
-      // Znajdź konwersację w aktualnym stanie po uczestnikach
       const conv = conversations.find((c) =>
         c.participantIds.includes(friendId)
       );
 
-      // Jeśli konwersacja istnieje w stanie, użyj jej ID,
-      // w przeciwnym razie wygeneruj je (getConvId to Twoja funkcja [id1, id2].sort().join("_"))
-      const convId = conv ? conv.id : getConvId(userId, friendId);
+      // jeżeli konwersacja nie istnieje lokalnie, to utworzmy jej id
+      // nie powinna wystąpić taka sytuacja
+      const convId = conv ? conv.id : createConversationId(userId, friendId);
 
-      // KLUCZ: Przekaż convId, nie friendId!
-      db.markConversationRead(session_token, convId);
-
-      setConversations((prev) =>
-        prev.map((c) => (c.id === convId ? { ...c, isRead: true } : c))
-      );
+      // po otwarciu konwersacji jeżeli ostatnią wiadomość wysłał znajomy
+      //  oznaczamy ją jako odczytaną lokalnie i w db
+      const lastMsg = conv?.messages[conv.messages.length - 1];
+      if (lastMsg && lastMsg.senderId !== userId) {
+        db.markConversationRead(session_token, convId);
+        setConversations((prev) =>
+          prev.map((c) => (c.id === convId ? { ...c, isRead: true } : c))
+        );
+      }
     }
   };
 
@@ -169,7 +168,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       {children}
     </ChatContext.Provider>
   );
-};
+}
 
 export function useChatCtx() {
   const context = use(ChatContext);

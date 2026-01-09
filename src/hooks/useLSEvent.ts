@@ -1,4 +1,11 @@
 import { useEffect } from "react";
+import {
+  NOTIF_EVENT_KEY,
+  CONVERSATIONS_EVENT_KEY,
+  POST_BLOCKED_KEY,
+  USER_BLOCKED_KEY,
+  SOCIAL_EVENT_CHANGE_KEY,
+} from "@/lib/constans";
 
 export function useLSEvent(
   type: "notif" | "chat" | "postBlocked" | "userBlocked" | "eventChange",
@@ -6,11 +13,11 @@ export function useLSEvent(
 ) {
   useEffect(() => {
     const eventKeys = {
-      notif: "storage_notif_event",
-      chat: "storage_chat_event",
-      postBlocked: "storage_post_blocked_event",
-      userBlocked: "storage_user_blocked_event",
-      eventChange: "storage_social_event_change_event",
+      notif: NOTIF_EVENT_KEY,
+      chat: CONVERSATIONS_EVENT_KEY,
+      postBlocked: POST_BLOCKED_KEY,
+      userBlocked: USER_BLOCKED_KEY,
+      eventChange: SOCIAL_EVENT_CHANGE_KEY,
     };
 
     const eventKey = eventKeys[type];

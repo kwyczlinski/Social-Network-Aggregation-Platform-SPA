@@ -15,13 +15,13 @@ type SinglePostContextType = {
 
 const SinglePostContext = createContext<SinglePostContextType | null>(null);
 
-export const SinglePostProvider = ({
+export function SinglePostProvider({
   children,
   initialPost,
 }: {
   children: ReactNode;
   initialPost: Post;
-}) => {
+}) {
   const [post, setPost] = useState<Post>(initialPost);
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export const SinglePostProvider = ({
       {children}
     </SinglePostContext.Provider>
   );
-};
+}
 
 export function useSinglePostCtx() {
   const context = use(SinglePostContext);

@@ -30,8 +30,8 @@ export function NotifProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const userNotifs = db.getUserNotifications(session_token);
-
+    const userNotifs = db.getUnreadNotifications(session_token);
+    // dodawanie nowych powiadomień przy zachowaniu przehcowywanych lokalnie już odczytanych
     setNotifications((prev: Notification[]) => {
       const map = new Map(userNotifs.map((n) => [n.id, n]));
       prev.forEach((n) => {

@@ -224,7 +224,8 @@ export const db = {
     return true;
   },
 
-  createConversation: (
+  // gdy nie istnieje, tworzymy
+  getConversation: (
     session_token: string,
     friendId: string
   ): Conversation | null => {
@@ -243,7 +244,7 @@ export const db = {
     )
       return null;
 
-    const convId = createConversationId([userId, friendId]);
+    const convId = createConversationId(userId, friendId);
     let allConvs = ConversationStore.load();
     let conv = allConvs.find((c) => c.id === convId);
 
@@ -293,8 +294,13 @@ export const db = {
 
     if (!conv || !conv.participantIds.includes(userId)) return false;
 
-    conv.isRead = true;
-    ConversationStore.save(conversations);
+    const lastMsg = conv.messages[conv.messages.length - 1];
+
+    // oznaczanie jako odczytane gdy odbiorca najnowszej wiadomości wysyła prośbę
+    if (lastMsg.senderId !== userId) {
+      conv.isRead = true;
+      ConversationStore.save(conversations);
+    }
     return true;
   },
 
@@ -794,7 +800,7 @@ export const db = {
     db.broadcast("notif");
   },
 
-  getUserNotifications: (session_token: string): Notification[] => {
+  getUnreadNotifications: (session_token: string): Notification[] => {
     const userId = auth.getUserId(session_token);
     if (!userId) return [];
     const all = NotificationStore.load();

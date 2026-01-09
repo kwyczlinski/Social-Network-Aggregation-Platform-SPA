@@ -6,7 +6,7 @@ import { Comment } from "@/types";
 
 export function useActions() {
   const { session_token, userId } = useUserCtx();
-  const { state, dispatch, loadMorePosts } = usePostsCtx();
+  const { dispatch } = usePostsCtx();
 
   const optHandleLike = (postId: string, isLiked: boolean) => {
     if (!session_token || !userId) {
@@ -59,7 +59,7 @@ export function useActions() {
       return false;
     }
 
-    // chwilowa wersja komentarza dla aktualnej sesji
+    // wersja komentarza dla aktualnej sesji
     const comment: Comment = {
       id: `tmp-c-${Date.now()}`,
       authorId: userId,

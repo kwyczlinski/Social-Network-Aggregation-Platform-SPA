@@ -7,7 +7,7 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import { postsReducer } from "@/contexts/reducers/postsReducer";
+import { usePostsReducer } from "@/contexts/reducers/postsReducer";
 import { Post } from "@/types";
 import { useUserCtx } from "@/contexts/UserContext";
 import { db } from "@/lib/db";
@@ -32,18 +32,9 @@ type PostsContextType = {
 
 const PostsContext = createContext<PostsContextType | undefined>(undefined);
 
-export const PostsProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+export function PostsProvider({ children }: { children: React.ReactNode }) {
   const { session_token } = useUserCtx();
-  const [state, dispatch] = useReducer(postsReducer, {
-    posts: [],
-    isLoading: false,
-    offset: 0,
-    hasMore: true,
-    sessionTimestamp: Date.now(),
-    userId: undefined,
-  });
+  const [state, dispatch] = usePostsReducer();
 
   const amount = 10;
 
@@ -57,11 +48,12 @@ export const PostsProvider: React.FC<{ children: React.ReactNode }> = ({
     (options?: { userId?: string }) => {
       const isResetting = options && Object.hasOwn(options, "userId");
 
-      if (!isResetting && (state.isLoading || !state.hasMore)) {
+      if (
+        !session_token ||
+        (!isResetting && (state.isLoading || !state.hasMore))
+      ) {
         return;
       }
-
-      if (!session_token) return;
 
       dispatch({ type: "SET_LOADING", payload: true });
 
@@ -133,7 +125,7 @@ export const PostsProvider: React.FC<{ children: React.ReactNode }> = ({
       {children}
     </PostsContext.Provider>
   );
-};
+}
 
 export function usePostsCtx() {
   const context = use(PostsContext);

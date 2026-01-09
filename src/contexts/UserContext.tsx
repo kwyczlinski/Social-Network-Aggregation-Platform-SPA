@@ -7,9 +7,7 @@ import { useLSEvent } from "@/hooks/useLSEvent";
 
 function setSessionToken(session_token: string, days = 1) {
   const expires = new Date(Date.now() + days * 864e5).toUTCString();
-  document.cookie = `session_token=${encodeURIComponent(
-    session_token
-  )}; expires=${expires}; path=/`;
+  document.cookie = `session_token=${session_token}; expires=${expires}; path=/`;
 }
 
 function getSessionToken(): string | null {
@@ -39,7 +37,7 @@ type UserContextType = {
 
 const UserContext = createContext<UserContextType | null>(null);
 
-export const UserProvider = ({ children }: { children: ReactNode }) => {
+export function UserProvider({ children }: { children: ReactNode }) {
   const [user, setUserData] = useState<{
     session_token: string | null;
     userId: string | null;
@@ -74,6 +72,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       window.location.href = "/login";
     }
   });
+
   const setUser = (data: {
     session_token: string | null;
     userId: string | null;
@@ -119,7 +118,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       {children}
     </UserContext.Provider>
   );
-};
+}
 
 export function useUserCtx() {
   const context = use(UserContext);

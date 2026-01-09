@@ -1,3 +1,4 @@
+import { useReducer, ActionDispatch } from "react";
 import { Post, Comment } from "@/types";
 
 type PostsState = {
@@ -37,10 +38,7 @@ export type PostsAction =
       payload: { postId: string; userId: string; optionId: string };
     };
 
-export function postsReducer(
-  state: PostsState,
-  action: PostsAction
-): PostsState {
+function postsReducer(state: PostsState, action: PostsAction): PostsState {
   switch (action.type) {
     case "LOAD_MORE_POSTS": {
       const { posts: newPosts, hasMore } = action.payload;
@@ -204,4 +202,18 @@ export function postsReducer(
     default:
       return state;
   }
+}
+
+export function usePostsReducer() {
+  const reducer: [PostsState, ActionDispatch<[action: PostsAction]>] =
+    useReducer(postsReducer, {
+      posts: [],
+      isLoading: false,
+      offset: 0,
+      hasMore: true,
+      sessionTimestamp: Date.now(),
+      userId: undefined,
+    });
+
+  return reducer;
 }

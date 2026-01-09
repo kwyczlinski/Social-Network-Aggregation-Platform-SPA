@@ -3,8 +3,8 @@
 export const generateId = () =>
   `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
-export const createConversationId = (ids: string[]) =>
-  ids.slice().sort().join("_");
+export const createConversationId = (id1: string, id2: string) =>
+  [id1, id2].slice().sort().join("_");
 
 export const createStore = <T>(key: string) => ({
   load: (): T[] => {

@@ -3,10 +3,10 @@ export type UserRole = "USER" | "ADMIN";
 export interface User {
   id: string;
   name: string;
-  surname?: string;
-  email?: string;
-  dateOfBirth?: string;
-  phoneNumber?: string;
+  surname: string;
+  email: string;
+  dateOfBirth: string;
+  phoneNumber: string;
   role: UserRole;
   friendIds: string[];
   followedIds: string[];
@@ -17,18 +17,17 @@ export interface User {
 export type PostType = "TEXT" | "IMAGE" | "POLL" | "VIDEO";
 export type PollOption = { id: string; label: string; votes: string[] };
 
-export type Comment = {
+export interface Comment {
   id: string;
   authorId: string;
   content: string;
   createdAt: number;
-};
+}
 
 export interface Post {
   id: string;
   authorId: string;
   type: PostType;
-  isPublic: boolean;
   isBlocked: boolean;
   content: string;
   link?: string; // URL do obrazka lub filmu
@@ -74,7 +73,7 @@ export interface Notification {
   createdAt: number;
 }
 
-export type SocialEvent = {
+export interface SocialEvent {
   id: string;
   organiserId: string;
   title: string;
@@ -82,4 +81,4 @@ export type SocialEvent = {
   date: string;
   location: string;
   participants: string[];
-};
+}

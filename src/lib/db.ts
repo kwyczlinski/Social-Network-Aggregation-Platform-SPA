@@ -4,30 +4,35 @@ import {
   type User,
   type Post,
   type UserRole,
-  type PostType,
   type Session,
   type Notification,
-  SocialEvent,
+  type SocialEvent,
   type Message,
   type Conversation,
-} from "@/types/types";
+} from "@/types";
 
-// klucze localStorage dla różnych encji
-const USERS_KEY = "social_aggregator_users";
-const POSTS_KEY = "social_aggregator_posts";
-const SESSIONS_KEY = "social_aggregator_sessions";
-const NOTIFICATIONS_KEY = "social_aggregator_notifications";
-const SOCIAL_EVENTS_KEY = "social_aggregator_social_events";
-const CONVERSATIONS_KEY = "social_aggregator_conversations";
+import {
+  USERS_KEY,
+  POSTS_KEY,
+  SESSIONS_KEY,
+  NOTIFICATIONS_KEY,
+  SOCIAL_EVENTS_KEY,
+  CONVERSATIONS_KEY,
+  NOTIF_EVENT_KEY,
+  POST_BLOCKED_KEY,
+  USER_BLOCKED_KEY,
+  SOCIAL_EVENT_CHANGE_KEY,
+  CONVERSATIONS_EVENT_KEY,
+} from "./constans";
 
-// Klucze pomocnicze dla szyny zdarzeń
-const NOTIF_EVENT_KEY = "storage_notif_event";
-const POST_BLOCKED_KEY = "storage_post_blocked_event";
-const USER_BLOCKED_KEY = "storage_user_blocked_event";
-const SOCIAL_EVENT_CHANGE_KEY = "storage_social_event_change_event";
-const CONVERSATIONS_EVENT_KEY = "storage_convarsations_event";
+import {
+  generateId,
+  createConversationId,
+  createStore,
+  toggleBlock,
+} from "./utils";
 
-// dodawanie pustych localStorage
+// inicjalizacja pustych localStorage gdy nie istnieją, dla powiadomień nie potrzebne
 if (typeof window !== "undefined") {
   [
     USERS_KEY,
@@ -43,29 +48,9 @@ if (typeof window !== "undefined") {
   });
 }
 
-type UserWithPassword = User & {
-  password: string; // niezabezpieczone, do przyszłej zmiany
-};
-
-const createStore = <T>(key: string) => ({
-  load: (): T[] => {
-    const data = localStorage.getItem(key);
-    if (!data) {
-      localStorage.setItem(key, JSON.stringify([]));
-      return [];
-    }
-    return JSON.parse(data) as T[];
-  },
-  save: (data: T[]) => localStorage.setItem(key, JSON.stringify(data)),
-  updateItem: (id: string, callback: (item: T) => void): T => {
-    const items = JSON.parse(localStorage.getItem(key) || "[]") as T[];
-    const item = items.find((i: any) => i.id === id);
-    if (!item) throw new Error("Not found");
-    callback(item);
-    localStorage.setItem(key, JSON.stringify(items));
-    return item;
-  },
-});
+interface UserWithPassword extends User {
+  password: string;
+}
 
 const UserStore = createStore<UserWithPassword>(USERS_KEY);
 const PostStore = createStore<Post>(POSTS_KEY);
@@ -73,10 +58,6 @@ const SessionStore = createStore<Session>(SESSIONS_KEY);
 const NotificationStore = createStore<Notification>(NOTIFICATIONS_KEY);
 const SocialEventStore = createStore<SocialEvent>(SOCIAL_EVENTS_KEY);
 const ConversationStore = createStore<Conversation>(CONVERSATIONS_KEY);
-
-function generateId(): string {
-  return `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-}
 
 const auth = {
   verifySessionToken: (session_token: string | null): boolean => {
@@ -95,7 +76,6 @@ const auth = {
   },
 };
 
-// Helper: check admin by session token
 function ensureAdmin(session_token: string) {
   const userId = auth.getUserId(session_token);
   if (!userId) {
@@ -108,14 +88,6 @@ function ensureAdmin(session_token: string) {
   return user;
 }
 
-function getActiveUserWithRole(
-  session_token: string
-): UserWithPassword | undefined {
-  const userId = auth.getUserId(session_token);
-  if (!userId) return undefined;
-  return UserStore.load().find((u) => u.id === userId);
-}
-
 function isEmailUsed(email?: string): boolean {
   if (!email) return true;
   const users = UserStore.load();
@@ -125,19 +97,32 @@ function isEmailUsed(email?: string): boolean {
   );
 }
 
-// uniwersalna funkcja do blokowania
-const toggleBlock = <T extends { isBlocked: boolean }>(
-  store: ReturnType<typeof createStore<T>>,
-  id: string,
-  shouldBlock: boolean
-) => {
-  return store.updateItem(id, (item) => {
-    item.isBlocked = !!shouldBlock;
+function createSession({
+  email,
+  password,
+}: {
+  email: string;
+  password: string;
+}): string[] {
+  const users = UserStore.load();
+  const sessions = SessionStore.load();
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = users.find(
+    (u) => u.email && u.email === normalizedEmail && u.password === password
+  );
+  if (!user) {
+    throw new Error("Błędny login lub hasło");
+  }
+  if (user.isBlocked) throw new Error("Konto zablokowane");
+  const session_token = generateId();
+  const expiration = Date.now() + 864e5;
+  sessions.push({
+    session_token: session_token,
+    userId: user.id,
+    expiration,
   });
-};
-
-function createConversationId(ids: string[]) {
-  return ids.slice().sort().join("_");
+  SessionStore.save(sessions);
+  return [session_token, user.id];
 }
 
 // ---- API ----
@@ -158,9 +143,9 @@ export const db = {
     name: string;
     surname: string;
     password: string;
-    email?: string;
-    dateOfBirth?: string;
-    phoneNumber?: string;
+    email: string;
+    dateOfBirth: string;
+    phoneNumber: string;
     role?: UserRole;
     bio?: string;
   }): UserWithPassword => {
@@ -173,7 +158,7 @@ export const db = {
       password,
       name,
       surname,
-      email,
+      email: email.trim().toLowerCase(),
       dateOfBirth,
       phoneNumber,
       role,
@@ -189,115 +174,6 @@ export const db = {
 
   getUserIdFromSession: (session_token: string) =>
     auth.getUserId(session_token),
-
-  patchUser: (
-    session_token: string,
-    updates: Partial<Omit<UserWithPassword, "id" | "password">>
-  ): boolean => {
-    const userId = auth.getUserId(session_token);
-    if (!userId) return false;
-
-    let didUpdate = false;
-    const result = UserStore.updateItem(userId, (user) => {
-      if (
-        typeof updates.email === "string" &&
-        updates.email !== user.email &&
-        isEmailUsed(updates.email)
-      ) {
-        throw new Error(
-          "A user with the provided email address already exists"
-        );
-      }
-      const allowedKeys: (keyof typeof updates)[] = [
-        "name",
-        "surname",
-        "email",
-        "dateOfBirth",
-        "phoneNumber",
-        "role",
-        "bio",
-        "friendIds",
-        "followedIds",
-        "isBlocked",
-      ];
-      allowedKeys.forEach((key) => {
-        if (typeof updates[key] !== "undefined") {
-          (user as any)[key] = updates[key];
-          didUpdate = true;
-        }
-      });
-    });
-    return Boolean(result && didUpdate);
-  },
-
-  createSession: ({
-    email,
-    password,
-  }: {
-    email: string;
-    password: string;
-  }): string[] => {
-    const users = UserStore.load();
-    const sessions = SessionStore.load();
-    const normalizedEmail = email.trim().toLowerCase();
-    const user = users.find(
-      (u) =>
-        u.email &&
-        u.email.trim().toLowerCase() === normalizedEmail &&
-        u.password === password
-    );
-    if (!user) {
-      throw new Error("Błędny login lub hasło");
-    }
-    if (user.isBlocked) throw new Error("Konto zablokowane");
-    const session_token = generateId();
-    const expiration = Date.now() + 24 * 60 * 60 * 1000;
-    sessions.push({
-      session_token: session_token,
-      userId: user.id,
-      expiration,
-    });
-    SessionStore.save(sessions);
-    return [session_token, user.id];
-  },
-
-  addPost: ({
-    session_token,
-    type,
-    content,
-    pollOptions,
-    isPublic = true,
-  }: {
-    session_token: string;
-    type: PostType;
-    content: string;
-    pollOptions?: { id: string; label: string; votes: string[] }[];
-    isPublic?: boolean;
-  }): Post => {
-    const userId = auth.getUserId(session_token);
-    if (!userId) {
-      throw new Error("Nieprawidłowy token sesji lub użytkownik niezalogowany");
-    }
-    const users = UserStore.load();
-    const user = users.find((u) => u.id === userId);
-    if (!user) throw new Error("Nie znaleziono użytkownika");
-    const posts = PostStore.load();
-    const post: Post = {
-      id: generateId(),
-      authorId: userId,
-      type,
-      content,
-      pollOptions,
-      likes: [],
-      createdAt: Date.now(),
-      isBlocked: false,
-      isPublic,
-      comments: [],
-    };
-    posts.push(post);
-    PostStore.save(posts);
-    return post;
-  },
 
   sendMessage: ({
     session_token,
@@ -348,7 +224,6 @@ export const db = {
     return true;
   },
 
-  // Create a conversation with a friend if it doesn't exist. Returns Conversation.
   createConversation: (
     session_token: string,
     friendId: string
@@ -386,37 +261,26 @@ export const db = {
     return conv;
   },
 
-  // Get a conversation by its id, only if the user is a participant.
-  getConversation: (
-    session_token: string,
-    conversationId: string
-  ): Conversation | null => {
-    const userId = auth.getUserId(session_token);
-    if (!userId) return null;
-
-    const conv = ConversationStore.load().find((c) => c.id === conversationId);
-    if (!conv || !conv.participantIds.includes(userId)) return null;
-
-    // Optionally, check if any user is blocked
-    const users = UserStore.load();
-    const [userA, userB] = conv.participantIds.map((id) =>
-      users.find((u) => u.id === id)
-    );
-    if (!userA || !userB || userA.isBlocked || userB.isBlocked) return null;
-
-    return conv;
-  },
-
-  // Pobiera wszystkie rozmowy użytkownika od razu
+  // zwraca rozmowy użytkownika z nie zablokowanymi znajomymi
   getConversations: (session_token: string): Conversation[] => {
     const userId = auth.getUserId(session_token);
     if (!userId) return [];
-    return ConversationStore.load().filter((c) =>
-      c.participantIds.includes(userId)
-    );
+    const users = UserStore.load();
+    const user = users.find((u) => u.id === userId);
+    if (!user || user.isBlocked) return [];
+
+    return ConversationStore.load().filter((c) => {
+      if (!c.participantIds.includes(userId)) {
+        return false;
+      } else {
+        const friendId = c.participantIds.filter((id) => id !== userId)[0];
+        const friend = users.find((u) => u.id === friendId);
+        if (!friend || friend?.isBlocked) return false;
+        return true;
+      }
+    });
   },
 
-  // Mark a conversation as read by conversationId (must be participant)
   markConversationRead: (
     session_token: string,
     conversationId: string
@@ -434,86 +298,6 @@ export const db = {
     return true;
   },
 
-  createSocialEvent: ({
-    session_token,
-    title,
-    description,
-    date,
-    location,
-  }: {
-    session_token: string;
-    title: string;
-    description: string;
-    date: string;
-    location: string;
-  }): SocialEvent => {
-    const userId = auth.getUserId(session_token);
-    if (!userId) {
-      throw new Error("Nieprawidłowy token sesji lub użytkownik niezalogowany");
-    }
-
-    const events = SocialEventStore.load();
-    const event: SocialEvent = {
-      id: generateId(),
-      organiserId: userId,
-      title,
-      description,
-      date,
-      location,
-      participants: [userId], // creator joins by default
-    };
-    events.push(event);
-    SocialEventStore.save(events);
-    return event;
-  },
-
-  // Edit a social event (creator or ADMIN)
-  updateSocialEvent: ({
-    session_token,
-    eventId,
-    updates,
-  }: {
-    session_token: string;
-    eventId: string;
-    updates: Partial<Omit<SocialEvent, "id" | "creatorId" | "participants">>;
-  }): SocialEvent => {
-    const userId = auth.getUserId(session_token);
-    const event = SocialEventStore.load().find((e) => e.id === eventId);
-    if (!event) throw new Error("Nie znaleziono wydarzenia");
-    if (event.organiserId !== userId) {
-      // allow admin override to edit any event
-      const user = UserStore.load().find((u) => u.id === userId);
-      if (!user || user.role !== "ADMIN")
-        throw new Error("Brak uprawnień do edycji wydarzenia");
-    }
-    return SocialEventStore.updateItem(eventId, (existing) => {
-      Object.assign(existing, updates);
-    });
-  },
-
-  // Delete a social event (creator or ADMIN)
-  deleteSocialEvent: ({
-    session_token,
-    eventId,
-  }: {
-    session_token: string;
-    eventId: string;
-  }) => {
-    const userId = auth.getUserId(session_token);
-    const events = SocialEventStore.load();
-    const idx = events.findIndex((e) => e.id === eventId);
-    if (idx === -1) throw new Error("Nie znaleziono wydarzenia");
-    const event = events[idx];
-    if (event.organiserId !== userId) {
-      // allow admin override
-      const user = UserStore.load().find((u) => u.id === userId);
-      if (!user || user.role !== "ADMIN")
-        throw new Error("Brak uprawnień do usunięcia wydarzenia");
-    }
-    events.splice(idx, 1);
-    SocialEventStore.save(events);
-  },
-  // User takes part in event
   takePartInSocialEvent: ({
     session_token,
     eventId,
@@ -527,24 +311,23 @@ export const db = {
     let updatedParticipants: string[] = [];
 
     const result = !!SocialEventStore.updateItem(eventId, (event) => {
-      if (!event.participants) event.participants = []; // Dodatkowe zabezpieczenie
       if (!event.participants.includes(userId)) {
         event.participants.push(userId);
       }
-      updatedParticipants = [...event.participants]; // Kopiujemy nową listę
+      updatedParticipants = [...event.participants];
     });
 
+    // podajemy nową listę użytkowników do aktulizacji licznika
     if (result) {
       db.broadcast("eventChange", {
         eventId,
-        participants: updatedParticipants, // To jest kluczowe dla useLSEvent!
+        participants: updatedParticipants,
         type: "takePart",
       });
     }
     return result;
   },
 
-  // User withdraws from event
   withdrawFromSocialEvent: ({
     session_token,
     eventId,
@@ -565,7 +348,7 @@ export const db = {
     if (result) {
       db.broadcast("eventChange", {
         eventId,
-        participants: updatedParticipants, // To jest kluczowe dla useLSEvent!
+        participants: updatedParticipants,
         type: "withdraw",
       });
     }
@@ -584,7 +367,7 @@ export const db = {
     return SocialEventStore.load();
   },
 
-  getClosestSignedEvent: ({
+  getClosestSignedInEvent: ({
     session_token,
   }: {
     session_token: string;
@@ -764,12 +547,11 @@ export const db = {
     const friendIdWeights: Record<string, number> = {};
     const suggestedFollowedIds = new Set<string>();
 
-    // 1. Friends of friends: multiple appearances allowed (as in original)
+    // znajomi znajomych ze zliczaniem powtórzeń dla zwiększenia trafności propozycji
     for (const friendId of user.friendIds) {
       const friend = allUsers.find((u) => u.id === friendId);
       if (!friend) continue;
 
-      // znajomi znajomych z krotnością występowania
       for (const fofId of friend.friendIds) {
         if (
           fofId !== userId &&
@@ -798,7 +580,7 @@ export const db = {
       }
     }
 
-    // spłaszczenie z powtórzeniami (tylko id znajomych znajomych)
+    // spłaszczenie z powtórzeniami id znajomych znajomych
     let suggestions: string[] = [];
     for (const [id, count] of Object.entries(friendIdWeights)) {
       for (let i = 0; i < count; i++) {
@@ -806,11 +588,12 @@ export const db = {
       }
     }
     // id znajomych znajomych się powtarzają dla zwiększenia prawdopodobieństwa wyboru,
-    // id followedIds przez znajomych są tylko raz jeżeli nie są w liście znajomych znajomych
+    // id obserwowani przez znajomych są tylko raz jeżeli nie są w liście znajomych znajomych
     suggestions = [...suggestions, ...Array.from(suggestedFollowedIds)];
 
     if (suggestions.length === 0) return [];
 
+    // losowy wybór propozycji
     const results: string[] = [];
     const count = Math.min(5, new Set(suggestions).size);
     for (let i = 0; i < count; i++) {
@@ -843,7 +626,6 @@ export const db = {
         post.likes = post.likes.filter((id) => id !== userId);
     });
 
-    // Replacing deprecated usage of PostStore.find and UserStore.find:
     const posts = PostStore.load();
     const users = UserStore.load();
     const post = posts.find((post: Post) => post.id === postId);
@@ -883,7 +665,6 @@ export const db = {
       });
     });
 
-    // Replacing deprecated usage of PostStore.find and UserStore.find:
     const posts = PostStore.load();
     const users = UserStore.load();
     const post = posts.find((post: Post) => post.id === postId);
@@ -902,18 +683,6 @@ export const db = {
     return !!result;
   },
 
-  setPostVisibility: ({
-    postId,
-    isPublic,
-  }: {
-    postId: string;
-    isPublic: boolean;
-  }) => {
-    return PostStore.updateItem(postId, (post) => {
-      post.isPublic = !!isPublic;
-    });
-  },
-
   setUserBlocked: (userId: string, doBlock: boolean) => {
     toggleBlock(UserStore, userId, doBlock);
     if (doBlock) {
@@ -928,33 +697,27 @@ export const db = {
     }
   },
 
-  getUser: (id: string): User | undefined => {
+  getUser: (id: string | null): User | undefined => {
     const dbUser = UserStore.load().find((u) => u.id === id);
     if (!dbUser) return undefined;
     const { password, ...user } = dbUser;
+    // nie wysyłamy hasła!
     return user;
   },
 
-  getPost: (id: string): Post | undefined =>
-    PostStore.load().find((p) => p.id === id),
-
-  getPosts: (): Post[] => PostStore.load(),
-
-  // --- Add: getAllUsers for ADMIN only ---
   getAllUsers: ({ session_token }: { session_token: string }): User[] => {
     try {
       ensureAdmin(session_token);
-    } catch (err) {
+    } catch {
       return [];
     }
     return UserStore.load().map(({ password, ...rest }) => rest);
   },
 
-  // --- Add: getAllPosts for ADMIN only ---
   getAllPosts: ({ session_token }: { session_token: string }): Post[] => {
     try {
       ensureAdmin(session_token);
-    } catch (err) {
+    } catch {
       return [];
     }
     let allPosts: Post[] = PostStore.load();
@@ -1044,14 +807,6 @@ export const db = {
     NotificationStore.save(filtered);
   },
 
-  deleteAllUserNotifications: (session_token: string) => {
-    const userId = auth.getUserId(session_token);
-    if (!userId) return;
-    const all = NotificationStore.load();
-    const filtered = all.filter((n: Notification) => n.recipientId !== userId);
-    NotificationStore.save(filtered);
-  },
-
   getFeed: ({
     session_token,
     amount = 10,
@@ -1084,11 +839,10 @@ export const db = {
       )
       .sort((a, b) => b.createdAt - a.createdAt);
 
-    // Posty publiczne
-    const publicPosts = basePosts
+    // Posty spoza sieci
+    const outsidePosts = basePosts
       .filter(
         (post) =>
-          post.isPublic &&
           post.authorId !== userId &&
           !user?.friendIds.includes(post.authorId) &&
           !user?.followedIds.includes(post.authorId)
@@ -1096,7 +850,7 @@ export const db = {
       .sort((a, b) => b.likes.length - a.likes.length);
 
     // Łączone, okrojene o aktualny batch
-    const fullFeed = [...relationPosts, ...publicPosts];
+    const fullFeed = [...relationPosts, ...outsidePosts];
     if (!(offset + amount > fullFeed.length))
       return fullFeed.slice(offset, offset + amount);
 
@@ -1130,16 +884,15 @@ export const db = {
     );
     filteredPosts = filteredPosts.sort((a, b) => b.createdAt - a.createdAt);
 
-    // Add batching
     return filteredPosts.slice(offset, offset + amount);
   },
 
-  clear: () => {
-    localStorage.removeItem(USERS_KEY);
-    localStorage.removeItem(POSTS_KEY);
-    localStorage.removeItem(SESSIONS_KEY);
-    localStorage.removeItem(NOTIFICATIONS_KEY);
-    localStorage.removeItem(SOCIAL_EVENTS_KEY);
-    localStorage.removeItem(CONVERSATIONS_KEY);
-  },
+  // clear: () => {
+  //   localStorage.removeItem(USERS_KEY);
+  //   localStorage.removeItem(POSTS_KEY);
+  //   localStorage.removeItem(SESSIONS_KEY);
+  //   localStorage.removeItem(NOTIFICATIONS_KEY);
+  //   localStorage.removeItem(SOCIAL_EVENTS_KEY);
+  //   localStorage.removeItem(CONVERSATIONS_KEY);
+  // },
 };

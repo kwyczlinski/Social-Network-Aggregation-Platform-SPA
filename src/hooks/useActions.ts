@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { useUserCtx } from "@/contexts/UserContext";
 import { toast } from "react-toastify";
 import { usePostsCtx } from "@/contexts/PostsContext";
-import { Comment } from "@/types/types";
+import { Comment } from "@/types";
 
 export function useActions() {
   const { session_token, userId } = useUserCtx();

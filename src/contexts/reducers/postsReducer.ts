@@ -1,4 +1,4 @@
-import { Post, Comment } from "@/types/types";
+import { Post, Comment } from "@/types";
 
 type PostsState = {
   posts: Post[];

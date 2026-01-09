@@ -8,7 +8,7 @@ import React, {
   useMemo,
 } from "react";
 import { postsReducer } from "@/contexts/reducers/postsReducer";
-import { Post } from "@/types/types";
+import { Post } from "@/types";
 import { useUserCtx } from "@/contexts/UserContext";
 import { db } from "@/lib/db";
 import { PostsAction } from "@/contexts/reducers/postsReducer";

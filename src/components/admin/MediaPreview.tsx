@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Post } from "@/types/types";
+import { Post } from "@/types";
 import { Modal } from "./Modal";
 import styles from "./MediaPreview.module.scss";
 

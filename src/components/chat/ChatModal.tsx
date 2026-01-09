@@ -5,7 +5,7 @@ import { useChatCtx } from "@/contexts/ChatContext";
 import { useUserCtx } from "@/contexts/UserContext";
 import { db } from "@/lib/db";
 import styles from "./ChatModal.module.scss";
-import { Message } from "@/types/types";
+import { Message } from "@/types";
 
 function ChatMessages({ messages }: { messages: Message[] }) {
   const { userId } = useUserCtx();

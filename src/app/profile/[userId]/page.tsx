@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Navbar } from "@/components/navbar/Navbar";
 import { db } from "@/lib/db";
-import { User } from "@/types/types";
+import { User } from "@/types";
 import { ProfileFrame } from "@/components/profile/ProfileFrame";
 import { LoginGuard } from "@/components/guards/LoginGuard";
 import { ProfilePosts } from "@/components/profile/ProfilePosts";

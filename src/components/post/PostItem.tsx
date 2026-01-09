@@ -3,7 +3,7 @@ import { useUserCtx } from "@/contexts/UserContext";
 import { PostContent } from "@/components/post/PostContent";
 import { PostTopBar } from "@/components/post/PostTopBar";
 import { PostFooter } from "@/components/post/PostFooter";
-import { Post } from "@/types/types";
+import { Post } from "@/types";
 import styles from "./PostItem.module.scss";
 
 export function PostItem({ post: initialPost }: { post: Post }) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { SocialEvent } from "@/types/types";
+import { SocialEvent } from "@/types";
 import { useUserCtx } from "@/contexts/UserContext";
 import { db } from "@/lib/db";
 import styles from "./EventCard.module.scss";

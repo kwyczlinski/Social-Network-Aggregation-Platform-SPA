@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { Navbar } from "@/components/navbar/Navbar";
 import { AdminGuard } from "@/components/guards/AdminGuard";
 import { db } from "@/lib/db";
-import { User, Post } from "@/types/types";
+import { User, Post } from "@/types";
 import { useUserCtx } from "@/contexts/UserContext";
 import { BlockButton } from "@/components/admin/BlockButton";
 import { MediaPreview } from "@/components/admin/MediaPreview";

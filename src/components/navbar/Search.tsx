@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
-import { User } from "@/types/types";
+import { User } from "@/types";
 import { db } from "@/lib/db";
 import { useOutsideClick } from "@/hooks/useOutsideClick";
 import styles from "./Search.module.scss";

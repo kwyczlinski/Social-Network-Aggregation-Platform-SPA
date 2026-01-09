@@ -1,6 +1,6 @@
 "use client";
 
-import { Notification } from "@/types/types";
+import { Notification } from "@/types";
 import { useRef } from "react";
 import Link from "next/link";
 import styles from "./NotificationItem.module.scss";

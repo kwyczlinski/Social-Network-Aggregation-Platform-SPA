@@ -8,7 +8,7 @@ import {
   useCallback,
 } from "react";
 import { db } from "@/lib/db";
-import { Notification } from "@/types/types";
+import { Notification } from "@/types";
 import { useUserCtx } from "@/contexts/UserContext";
 import { useLSEvent } from "@/hooks/useLSEvent"; // Zakładając taką ścieżkę
 
@@ -16,7 +16,6 @@ type NotifContextType = {
   notifications: Notification[];
   unreadCount: number;
   markAsRead: (id: string) => void;
-  markAllAsRead: () => void;
 };
 
 const NotifContext = createContext<NotifContextType | null>(null);
@@ -60,19 +59,10 @@ export function NotifProvider({ children }: { children: ReactNode }) {
     db.deleteNotification(notifId);
   };
 
-  const markAllAsRead = () => {
-    if (session_token) {
-      db.deleteAllUserNotifications(session_token);
-      loadNotifications();
-    }
-  };
-
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
-    <NotifContext.Provider
-      value={{ notifications, unreadCount, markAsRead, markAllAsRead }}
-    >
+    <NotifContext.Provider value={{ notifications, unreadCount, markAsRead }}>
       {children}
     </NotifContext.Provider>
   );

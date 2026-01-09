@@ -4,7 +4,7 @@ import { createContext, useEffect, useState, use } from "react";
 import { useUserCtx } from "@/contexts/UserContext";
 import { useLSEvent } from "@/hooks/useLSEvent";
 import { db } from "@/lib/db";
-import { Conversation, Message } from "@/types/types";
+import { Conversation, Message } from "@/types";
 
 // Pomocnicza funkcja (taka sama jak w DB)
 const getConvId = (id1: string, id2: string) => [id1, id2].sort().join("_");
@@ -24,30 +24,25 @@ const ChatContext = createContext<ChatContextType | null>(null);
 export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   const { session_token, userId } = useUserCtx();
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  //   const [sending, setSending] = useState<boolean>(false);
   const [success, setSuccess] = useState<boolean>(false);
   const [activeFriendId, setActiveFriendId] = useState<string | null>(null);
 
   useEffect(() => {
-    // 1. Resetuj stan przy każdej zmianie użytkownika, aby uniknąć wycieku danych z poprzedniego konta
     setConversations([]);
     setActiveFriendId(null);
 
     if (!session_token || !userId) return;
 
-    // 2. Pobierz dane tylko aktualnego użytkownika
     const user = db.getUser(userId);
     const friendIds = user?.friendIds || [];
     const existingConvs = db.getConversations(session_token) || [];
 
-    // 3. Buduj rozmowy wyłącznie na podstawie friendIds aktualnego użytkownika
     const fullChatList: Conversation[] = friendIds.map((fId: string) => {
       const found = existingConvs.find((c: Conversation) =>
         c.participantIds.includes(fId)
       );
       return (
         found || {
-          // UŻYJ TEGO SAMEGO GENERATORA ID CO W DB
           id: [userId, fId].sort().join("_"),
           participantIds: [userId, fId],
           messages: [],
@@ -57,7 +52,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     });
 
     setConversations(fullChatList);
-  }, [session_token, userId]); // To kluczowe: reaguj na zmianę sesji
+  }, [session_token, userId]);
 
   useLSEvent(
     "chat",
@@ -81,19 +76,14 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
   );
 
   useEffect(() => {
-    // Jeśli mamy otwarty czat i zmieniła się treść rozmowy
     if (activeFriendId && session_token && userId) {
       const currentConv = conversations.find((c) =>
         c.participantIds.includes(activeFriendId)
       );
 
-      // Jeśli rozmowa jest nieprzeczytana, a ostatnia wiadomość jest OD ZNAJOMEGO
+      // czat nie odczytany gdy status isRead = false i ostatnia wiadomość od znajomego
       const lastMsg = currentConv?.messages[currentConv.messages.length - 1];
-      if (
-        currentConv &&
-        !currentConv.isRead &&
-        lastMsg?.senderId === activeFriendId
-      ) {
+      if (currentConv && !currentConv.isRead && lastMsg?.senderId !== userId) {
         db.markConversationRead(session_token, currentConv.id);
 
         setConversations((prev) =>
@@ -103,7 +93,6 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         );
       }
     }
-    // Reaguj na zmiany w wiadomościach (conversations) i zmianę aktywnego czatu
   }, [conversations, activeFriendId, session_token, userId]);
 
   // Ujednolicona funkcja send
@@ -171,7 +160,6 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       value={{
         conversations,
         send,
-        // sending,
         success,
         activeFriendId,
         openChat,

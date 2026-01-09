@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SocialEvent } from "@/types/types";
+import { SocialEvent } from "@/types";
 import { useLSEvent } from "@/hooks/useLSEvent";
 import { EventCard } from "@/components/events/EventCard";
 import styles from "./EventsPage.module.scss";

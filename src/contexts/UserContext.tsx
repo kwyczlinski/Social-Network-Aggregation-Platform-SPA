@@ -25,7 +25,7 @@ function deleteSessionToken() {
   document.cookie = `session_token=; Max-Age=0; path=/`;
 }
 
-export type UserContextType = {
+type UserContextType = {
   session_token: string | null;
   userId: string | null;
   isLoading: boolean;
@@ -124,7 +124,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 export function useUserCtx() {
   const context = use(UserContext);
   if (!context) {
-    throw new Error("useUserContext must be used within UserProvider");
+    throw new Error("useUserCtx must be used within UserProvider");
   }
   return context;
 }

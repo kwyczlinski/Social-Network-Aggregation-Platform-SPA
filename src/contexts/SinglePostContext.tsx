@@ -6,7 +6,7 @@ import React, {
   ReactNode,
   useEffect,
 } from "react";
-import { Post } from "@/types/types";
+import { Post } from "@/types";
 
 type SinglePostContextType = {
   post: Post;

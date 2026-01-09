@@ -21,7 +21,7 @@ export function EventsLink() {
       setHasUpcomingEvent(false);
       return;
     }
-    const closest = db.getClosestSignedEvent({ session_token });
+    const closest = db.getClosestSignedInEvent({ session_token });
     if (!closest) {
       setHasUpcomingEvent(false);
       return;

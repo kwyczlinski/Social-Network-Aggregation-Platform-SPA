@@ -1,6 +1,6 @@
 "use client";
 
-import { User } from "@/types/types";
+import { User } from "@/types";
 import { ProfilePicture } from "./ProfilePicture";
 import { useUserCtx } from "@/contexts/UserContext";
 import { db } from "@/lib/db";

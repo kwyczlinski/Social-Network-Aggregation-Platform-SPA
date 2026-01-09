@@ -1,4 +1,4 @@
-import { PollOption } from "@/types/types";
+import { PollOption } from "@/types";
 import { useActions } from "@/hooks/useActions";
 import { useSinglePostCtx } from "@/contexts/SinglePostContext";
 import styles from "./PollPost.module.scss";

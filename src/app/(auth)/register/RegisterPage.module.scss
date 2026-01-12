@@ -1,4 +1,4 @@
-@use "../../../styles/variables" as vars;
+@use "@/styles/variables" as vars;
 
 .container {
   min-height: 100vh;
@@ -40,11 +40,10 @@
   font-weight: 700;
   text-align: center;
   margin-bottom: 1.5rem;
+  color: vars.$color-fg-light;
+
   :global([data-theme="dark"]) & {
-    color: white;
-  }
-  :global([data-theme="light"]) & {
-    color: #1e3a8a;
+    color: vars.$color-fg-dark;
   }
 }
 
@@ -53,8 +52,10 @@
   font-size: 0.875rem;
   font-weight: 600;
   margin-bottom: 0.25rem;
+  color: vars.$color-fg-light;
+
   :global([data-theme="dark"]) & {
-    color: #e5e7eb;
+    color: vars.$color-fg-dark;
   }
 }
 
@@ -67,8 +68,8 @@
   font-weight: 500;
   transition: vars.$transition-base;
 
-  background-color: #f3f4f6;
-  border-color: #dbeafe;
+  background-color: vars.$color-input-bg-light;
+  border-color: vars.$color-border-light;
 
   :global([data-theme="dark"]) & {
     background-color: vars.$color-input-bg-dark;
@@ -81,7 +82,7 @@
 }
 
 .error {
-  color: #ef4444;
+  color: vars.$color-danger;
   font-size: 0.75rem;
   font-weight: 500;
   margin-top: 0.25rem;
@@ -114,7 +115,7 @@
 .btnSecondary {
   flex: 0.5;
   height: 44px;
-  background-color: #1d4ed8; // blue-700
+  background-color: vars.$color-primary-dark;
   color: white;
   border-radius: vars.$radius-subtle;
   font-weight: 600;
@@ -122,7 +123,7 @@
   cursor: pointer;
   transition: vars.$transition-base;
   &:hover {
-    background-color: #1e40af;
+    background-color: vars.$color-primary-hover;
   }
 }
 

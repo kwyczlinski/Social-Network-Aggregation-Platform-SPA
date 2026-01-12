@@ -12,7 +12,7 @@
   flex-direction: row-reverse;
   justify-content: space-between;
   width: 100%;
-  max-width: 28rem; // max-w-md
+  max-width: 28rem;
   margin-left: auto;
   margin-right: auto;
 }
@@ -27,9 +27,8 @@
   border: 1px solid;
   transition: vars.$transition-base;
 
-  // Light Theme
-  background-color: white;
-  border-color: #dbeafe; // border-blue-100
+  background-color: vars.$color-bg-light;
+  border-color: vars.$color-border-light;
 
   :global([data-theme="dark"]) & {
     background-color: vars.$color-bg-dark;
@@ -42,13 +41,11 @@
   font-weight: 700;
   text-align: center;
   margin-bottom: 1.5rem;
+  color: vars.$color-fg-light;
 
   :global([data-theme="dark"]) & {
     color: vars.$color-fg-dark;
   }
-  :global([data-theme="light"]) & {
-    color: #1e3a8a;
-  } // text-blue-900
 }
 
 .label {
@@ -56,6 +53,7 @@
   font-size: 0.875rem;
   font-weight: 600;
   margin-bottom: 0.25rem;
+  color: vars.$color-text-muted-light;
 
   :global([data-theme="dark"]) & {
     color: vars.$color-text-muted-dark;
@@ -71,9 +69,8 @@
   font-weight: 500;
   transition: vars.$transition-base;
 
-  // Light Theme
-  background-color: #f3f4f6; // gray-100
-  border-color: #dbeafe;
+  background-color: vars.$color-input-bg-light;
+  border-color: vars.$color-border-light;
 
   &:focus {
     border-color: vars.$color-primary;

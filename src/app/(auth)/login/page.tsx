@@ -29,7 +29,7 @@ const schema = yup
 
 export default function LoginPage() {
   const router = useRouter();
-  const userCtx = useUserCtx();
+  const { setUser } = useUserCtx();
 
   const {
     register,
@@ -42,7 +42,7 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginFormData) => {
     try {
       const [session_token, userId] = db.createSession(data);
-      userCtx.setUser({ session_token, userId });
+      setUser({ session_token, userId });
       toast.success("Logged in successfully", { toastId: "guest-guard" });
       router.push("/");
     } catch (error) {
@@ -59,7 +59,7 @@ export default function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className={styles.loginCard}>
-          <h1 className={styles.title}>Login</h1>
+          <h1 className={styles.title}>Log in</h1>
 
           <label htmlFor="email" className={styles.label}>
             Email
@@ -87,7 +87,7 @@ export default function LoginPage() {
           <p className={styles.error}>{errors.password?.message}</p>
 
           <button type="submit" className={styles.submitBtn}>
-            Login
+            Log in
           </button>
 
           <Link className={styles.link} href="/register">

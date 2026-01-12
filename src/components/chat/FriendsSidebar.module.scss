@@ -5,20 +5,18 @@
   top: 80px;
   left: 0;
   width: 300px;
-  // Fixed height to prevent "ghost pipe" jumps, but background is on innerWrapper
   height: calc(100vh - 100px);
   display: flex;
   flex-direction: column;
   z-index: 3;
   pointer-events: none;
-  // Transition for the width of the hit-area
   transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 
   &.collapsed {
-    width: 40px; // Keeps a small hit-area for the toggle button
+    width: 40px;
 
     .innerWrapper {
-      transform: translateX(-105%); // Slide fully off-screen
+      transform: translateX(-105%);
       opacity: 0;
     }
   }
@@ -26,9 +24,9 @@
 
 .innerWrapper {
   pointer-events: auto;
-  background-color: white;
+  background-color: vars.$color-bg-light;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 0 16px 16px 0; // Flat against left edge
+  border-radius: 0 16px 16px 0;
   box-shadow: 10px 0 30px rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
@@ -38,7 +36,6 @@
   overflow: hidden;
   position: relative;
 
-  // Closing Animation
   transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
 
   :global([data-theme="dark"]) & {
@@ -50,7 +47,6 @@
 
 .toggleBtn {
   position: fixed;
-  // Lock the vertical position so it never jumps up/down
   top: 90px;
   left: 0;
 
@@ -69,11 +65,9 @@
   border-radius: 0 12px 12px 0;
   box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
 
-  // High-performance transition for smooth movement
   transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-radius 0.4s ease,
     width 0.2s ease;
 
-  // Dot on the collapsed bump
   &.hasUnread::after {
     content: "";
     position: absolute;
@@ -83,7 +77,7 @@
     height: 8px;
     background-color: vars.$color-primary;
     border-radius: 50%;
-    border: 2px solid white;
+    border: 2px solid vars.$color-border-light;
     display: none;
 
     .sidebar.collapsed & {
@@ -91,7 +85,7 @@
     }
 
     :global([data-theme="dark"]) & {
-      border-color: vars.$color-bg-dark;
+      border-color: vars.$color-border-dark;
     }
   }
 
@@ -99,11 +93,8 @@
     width: 38px;
   }
 
-  // When the sidebar is NOT collapsed (Open)
   .sidebar:not(.collapsed) & {
-    // Move the button exactly to the edge of the 300px sidebar
     left: 300px;
-    // Shift it back slightly so it overlaps the border like a "pull tab"
     transform: translateX(-50%);
     border-radius: 50%;
     width: 24px;
@@ -112,7 +103,6 @@
 
   svg {
     stroke: currentColor;
-    // Prevent the icon from jumping during the button resize
     transition: transform 0.2s ease;
   }
 
@@ -149,7 +139,7 @@
   padding: 0 12px;
   gap: 12px;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background-color 0.2s;
 
   &:hover {
     background-color: rgba(0, 0, 0, 0.02);
@@ -192,8 +182,6 @@
     opacity: 0;
     transform: translateX(-10px);
     pointer-events: none;
-    // This prevents the text from pushing the width
-    // while the sidebar is animating closed
     white-space: nowrap;
     overflow: hidden;
   }
@@ -219,12 +207,12 @@
 
 .time {
   font-size: 0.65rem;
-  color: #9ca3af;
+  color: vars.$color-surface-light;
 }
 
 .lastMsg {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: vars.$color-text-muted-light;
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -9,8 +9,7 @@
   user-select: none;
   transition: vars.$transition-base;
   flex-shrink: 0;
-
-  border: 2px solid vars.$color-border-light;
+  color: white;
 
   :global([data-theme="dark"]) & {
     border-color: vars.$color-surface-dark;

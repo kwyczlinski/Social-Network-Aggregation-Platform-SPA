@@ -20,6 +20,8 @@ const schema = yup.object({
   password: yup
     .string()
     .min(8, "Password must be at least 8 characters")
+    .matches(/[a-z]/, "Passowrd must contain at least one lower letter")
+    .matches(/[A-Z]/, "Passowrd must contain at least one capital letter")
     .matches(/[0-9]/, "Password must contain at least one number")
     .matches(
       /[!@#$%^&*(),.?":{}|<>]/,
@@ -32,7 +34,14 @@ const schema = yup.object({
     .oneOf([yup.ref("password")], "Passwords do not match"),
   name: yup.string().required("Name is required"),
   surname: yup.string().required("Surname is required"),
-  dateOfBirth: yup.string().required("Date of birth is required"),
+  dateOfBirth: yup
+    .date()
+    .typeError("Please enter a valid date")
+    .max(
+      new Date(new Date().setFullYear(new Date().getFullYear() - 16)),
+      "You must be at least 16 years old"
+    )
+    .required("Date of birth is required"),
   phoneNumber: yup
     .string()
     .matches(phoneRegExp, "Phone number is not valid")
@@ -70,7 +79,12 @@ export default function RegisterPage() {
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
-      db.addUser({ ...data, role: "USER", bio: "" });
+      db.addUser({
+        ...data,
+        dateOfBirth: new Date(data.dateOfBirth).toISOString().split("T")[0],
+        role: "USER",
+        bio: "",
+      });
       await new Promise((resolve) => setTimeout(resolve, 800));
       router.push("/login");
     } catch (error) {
@@ -102,6 +116,11 @@ export default function RegisterPage() {
               {...register("password")}
               type="password"
               className={styles.inputField}
+              onChange={(e) => {
+                register("password").onChange(e);
+                trigger("password");
+                if (getValues("confirmPassword")) trigger("confirmPassword");
+              }}
             />
             <p className={styles.error}>{errors.password?.message}</p>
 
@@ -110,6 +129,10 @@ export default function RegisterPage() {
               {...register("confirmPassword")}
               type="password"
               className={styles.inputField}
+              onChange={(e) => {
+                register("confirmPassword").onChange(e);
+                trigger("confirmPassword");
+              }}
             />
             <p className={styles.error}>{errors.confirmPassword?.message}</p>
 
@@ -167,7 +190,7 @@ export default function RegisterPage() {
         )}
 
         <Link href="/login" className={styles.link}>
-          Already have an account? Login
+          Already have an account? Log in
         </Link>
       </form>
     </div>

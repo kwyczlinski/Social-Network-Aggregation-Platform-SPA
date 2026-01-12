@@ -3,28 +3,30 @@ $color-bg-light: #ffffff;
 $color-fg-light: #18181c;
 $color-border-light: #e5e7eb;
 $color-text-muted-light: #6b7280;
-$color-input-bg-light: #f9fafb;
+$color-input-bg-light: #ebecec;
+$color-surface-light: #9ca3af;
 
 // --- Colors: Dark Theme ---
 $color-bg-dark: #18212f;
-$color-surface-dark: #111827;
+$color-fg-dark: #ffffff;
 $color-border-dark: #475569;
 $color-text-muted-dark: #9ca3af;
 $color-input-bg-dark: #1e293b;
-$color-fg-dark: #ffffff;
+$color-surface-dark: #111827;
 
 // --- Action Colors (Brand) ---
 $color-primary: #3b82f6;
 $color-primary-hover: #2563eb;
+$color-primary-light: #93c5fd;
 $color-primary-dark: #1d4ed8;
 
 $color-danger: #ef4444;
 $color-danger-light: #f87171;
 
-// --- Spacing & Radius ---
+// --- Radius & Transition ---
 $radius-main: 0.75rem;
 $radius-subtle: 0.25rem;
-$transition-base: all 0.2s ease-in-out;
+$transition-base: all 0.3s ease-in-out;
 
 // --- Search & Glassmorphism ---
 $search-bg-light: rgba(243, 244, 246, 0.9);
@@ -72,7 +74,7 @@ $breakpoint-xl: 1280px;
   cursor: pointer;
   border: none;
   background: transparent;
-  border-radius: 9999px;
+  border-radius: $radius-main;
 
   &:hover {
     background-color: $hover-bg-light;

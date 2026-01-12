@@ -1,4 +1,4 @@
-@use "../styles/variables" as vars;
+@use "@/styles/variables" as vars;
 
 .spinnerContainer {
   display: flex;
@@ -16,12 +16,11 @@
   box-sizing: border-box;
   animation: rotation 1s linear infinite;
 
-  // Light Theme
-  border-color: #e5e7eb; // gray-200
+  border-color: vars.$color-border-light;
   border-bottom-color: vars.$color-primary;
 
   :global([data-theme="dark"]) & {
-    border-color: vars.$color-border-dark; // gray-800
+    border-color: vars.$color-border-dark;
     border-bottom-color: vars.$color-primary;
   }
 }

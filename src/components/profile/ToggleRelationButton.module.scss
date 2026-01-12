@@ -1,4 +1,4 @@
-@use "../../styles/variables" as vars;
+@use "@/styles/variables" as vars;
 
 .container {
   display: flex;
@@ -9,7 +9,7 @@
   width: 130px;
   height: 36px;
   border-radius: vars.$radius-subtle;
-  font-size: 0.8125rem; // text-sm
+  font-size: 0.8125rem;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -23,12 +23,15 @@
   &:disabled {
     cursor: not-allowed;
     opacity: 0.7;
-    background-color: #374151; // gray-700
-    color: #9ca3af;
+    background-color: #374151;
+    color: vars.$color-text-muted-light;
+
+    :global([data-theme="dark"]) & {
+      color: vars.$color-text-muted-light;
+    }
   }
 }
 
-// State: Not following yet
 .unfollowed {
   background-color: vars.$color-primary;
   color: white;
@@ -38,23 +41,21 @@
   }
 }
 
-// State: Already following
 .followed {
   background-color: transparent;
   color: vars.$color-primary;
   border-color: vars.$color-primary;
 
   :global([data-theme="dark"]) & {
-    color: #93c5fd; // blue-300
-    border-color: #1e3a8a; // blue-900
+    color: vars.$color-primary-light;
+    border-color: vars.$color-primary-dark;
     background-color: rgba(30, 58, 138, 0.1);
   }
 
-  // Interaction: Show "Unfollow" intent on hover
   &:hover {
-    background-color: rgba(239, 68, 68, 0.1); // red-500 alpha
-    border-color: #ef4444;
-    color: #ef4444;
+    background-color: rgba(239, 68, 68, 0.1);
+    border-color: vars.$color-danger;
+    color: vars.$color-danger;
   }
 }
 

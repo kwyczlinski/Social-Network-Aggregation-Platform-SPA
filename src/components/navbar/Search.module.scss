@@ -1,25 +1,21 @@
-/* src/components/navbar/Search.module.scss */
-@use "../../styles/variables" as vars;
+@use "@/styles/variables" as vars;
 
 .searchContainer {
   position: relative;
-
-  // Default for mobile (smaller width)
   width: 10rem;
   transition: width 0.3s ease;
 
-  // Tablet and Desktop (larger width)
-  @media (min-width: 768px) {
-    width: 16rem; // Original w-64
+  @media (min-width: vars.$breakpoint-md) {
+    width: 16rem;
   }
 }
 
 .searchInput {
   width: 100%;
-  padding: 0.5rem 0.75rem; // Slightly tighter padding on mobile
+  padding: 0.5rem 0.75rem;
   border-radius: 0.75rem;
   border: 1px solid;
-  font-size: 0.875rem; // Smaller for mobile
+  font-size: 0.875rem;
   transition: vars.$transition-base;
   outline: none;
 
@@ -27,9 +23,9 @@
   border-color: vars.$color-border-light;
   color: vars.$color-fg-light;
 
-  @media (min-width: 768px) {
+  @media (min-width: vars.$breakpoint-md) {
     padding: 0.5rem 1rem;
-    font-size: 1rem; // Normal for desktop
+    font-size: 1rem;
   }
 
   &::placeholder {
@@ -37,15 +33,13 @@
   }
 
   &:focus {
-    // Expand width slightly on focus for mobile
-    @media (max-width: 767px) {
+    @media (max-width: vars.$breakpoint-md) {
       width: 12rem;
     }
-    border-color: #60a5fa;
-    box-shadow: 0 0 0 2px #bfdbfe;
+    border-color: vars.$color-primary;
+    box-shadow: 0 0 0 2px vars.$color-primary-light;
   }
 
-  // Dark mode logic
   :global([data-theme="dark"]) & {
     background-color: vars.$search-bg-dark;
     border-color: vars.$color-border-dark;
@@ -56,8 +50,8 @@
     }
 
     &:focus {
-      border-color: #1e3a8a;
-      box-shadow: 0 0 0 2px #1e40af;
+      border-color: vars.$color-primary-hover;
+      box-shadow: 0 0 0 2px vars.$color-primary-dark;
     }
   }
 }
@@ -66,7 +60,7 @@
   position: absolute;
   z-index: 40;
   margin-top: 0.5rem;
-  width: 16rem; // Wider than input for mobile readability
+  width: 16rem;
   left: 0;
   @include vars.glass-surface;
 

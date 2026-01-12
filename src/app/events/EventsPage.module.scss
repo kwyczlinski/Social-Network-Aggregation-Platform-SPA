@@ -1,4 +1,4 @@
-@use "../../styles/variables" as vars;
+@use "@/styles/variables" as vars;
 
 .container {
   max-width: 1200px;
@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: #111827; // Light theme default
+  color: vars.$color-fg-light;
 
   :global([data-theme="dark"]) & {
     color: vars.$color-fg-dark;
@@ -47,12 +47,12 @@
   text-align: center;
   padding: 5rem 2rem;
   border-radius: vars.$radius-main;
-  border: 2px dashed #e5e7eb;
-  color: #6b7280;
+  border: 2px dashed vars.$color-border-light;
+  color: vars.$color-text-muted-light;
 
   :global([data-theme="dark"]) & {
     border-color: vars.$color-border-dark;
-    background: rgba(255, 255, 255, 0.02);
+    background: vars.$color-bg-dark;
     color: vars.$color-text-muted-dark;
   }
 }
@@ -61,25 +61,12 @@
   margin: 6rem 0 3rem;
   border: 0;
   height: 1px;
-  // We keep the gradient, but we'll use a pseudo-element to "cut" the hole
-  background: linear-gradient(
-    to right,
-    transparent,
-    #e5e7eb 15%,
-    #e5e7eb 85%,
-    transparent
-  );
+  background-color: vars.$color-bg-light;
   position: relative;
-  overflow: visible; // Ensure label isn't clipped
+  overflow: visible;
 
   :global([data-theme="dark"]) & {
-    background: linear-gradient(
-      to right,
-      transparent,
-      vars.$color-border-dark 15%,
-      vars.$color-border-dark 85%,
-      transparent
-    );
+    background-color: vars.$color-border-dark;
   }
 
   &::after {
@@ -89,20 +76,18 @@
     left: 50%;
     transform: translate(-50%, -50%);
 
-    // THE KEY FIXES:
-    background-color: white;
-    padding: 0 1.25rem; // Horizontal padding creates the "gap" in the line
+    background-color: vars.$color-bg-light;
+    padding: 0 1.25rem;
 
-    color: #9ca3af;
+    color: vars.$color-text-muted-light;
     font-size: 0.7rem;
     font-weight: 800;
     letter-spacing: 0.2em;
-    white-space: nowrap; // Prevents text wrapping errors
+    white-space: nowrap;
 
     :global([data-theme="dark"]) & {
-      // Must match your exact page background to hide the line underneath
       background-color: vars.$color-bg-dark;
-      color: #4b5563;
+      color: vars.$color-text-muted-dark;
     }
   }
 }

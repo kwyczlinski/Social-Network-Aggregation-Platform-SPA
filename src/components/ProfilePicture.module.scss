@@ -1,0 +1,23 @@
+@use "@/styles/variables" as vars;
+
+.profileCircle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: 700;
+  user-select: none;
+  transition: vars.$transition-base;
+  flex-shrink: 0;
+
+  border: 2px solid vars.$color-border-light;
+
+  :global([data-theme="dark"]) & {
+    border-color: vars.$color-surface-dark;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+
+  &:hover {
+    transform: scale(1.05);
+  }
+}

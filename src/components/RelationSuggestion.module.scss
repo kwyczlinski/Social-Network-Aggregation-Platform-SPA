@@ -9,13 +9,12 @@
   transition: vars.$transition-base;
   border: 1px solid;
 
-  // Light Theme
-  background-color: white;
-  border-color: #dbeafe;
+  background-color: vars.$color-bg-light;
+  border-color: vars.$color-border-light;
   box-shadow: vars.$shadow-search;
 
   :global([data-theme="dark"]) & {
-    background-color: vars.$color-surface-dark; // The gray-900 look
+    background-color: vars.$color-surface-dark;
     border-color: vars.$color-border-dark;
     box-shadow: none;
   }
@@ -25,12 +24,10 @@
   font-size: 1rem;
   font-weight: 600;
   margin-bottom: 1rem;
+  color: vars.$color-fg-light;
 
   :global([data-theme="dark"]) & {
-    color: white;
-  }
-  :global([data-theme="light"]) & {
-    color: #1e3a8a;
+    color: vars.$color-fg-dark;
   }
 }
 
@@ -47,7 +44,7 @@
 
   @media (max-width: 600px) {
     flex-wrap: nowrap;
-    gap: 0.25rem; // smaller gap for narrow screens
+    gap: 0.25rem;
   }
 }
 
@@ -93,11 +90,9 @@
   text-align: center;
   word-break: break-word;
   line-height: 1.2;
+  color: vars.$color-fg-light;
 
   :global([data-theme="dark"]) & {
-    color: #e5e7eb;
-  }
-  :global([data-theme="light"]) & {
-    color: vars.$color-fg-light;
+    color: vars.$color-fg-dark;
   }
 }

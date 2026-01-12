@@ -2,13 +2,14 @@ import { PollOption } from "@/types";
 import { useActions } from "@/hooks/useActions";
 import { useSinglePostCtx } from "@/contexts/SinglePostContext";
 import styles from "./PollPost.module.scss";
+import { useUserCtx } from "@/contexts/UserContext";
 
 export function PollPost() {
   const { optPollVote } = useActions();
   const { post } = useSinglePostCtx();
+  const { userId } = useUserCtx();
 
-  // Logic: Check if user has voted
-  const userId = post.authorId || undefined;
+  // sprawdzenie czy użytkownik oddał już głos
   let votedId: string | undefined;
   if (userId && post.pollOptions) {
     for (const opt of post.pollOptions) {
@@ -49,7 +50,10 @@ export function PollPost() {
             return (
               <li
                 key={opt.id}
-                onClick={() => !votedId && optPollVote(post.id, opt.id)}
+                onClick={() =>
+                  // !votedId &&
+                  optPollVote(post.id, opt.id)
+                }
                 className={`
                   ${styles.optionItem} 
                   ${isSelected ? styles.selected : ""} 

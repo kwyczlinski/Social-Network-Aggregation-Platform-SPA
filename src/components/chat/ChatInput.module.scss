@@ -1,0 +1,46 @@
+@use "@/styles/variables" as vars;
+
+.inputArea {
+  padding: 1rem;
+  border-top: 1px solid vars.$color-border-light;
+  display: flex;
+  gap: 0.5rem;
+  background-color: vars.$color-bg-light;
+
+  input {
+    flex: 1;
+    border: 1px solid vars.$color-border-light;
+    background-color: vars.$color-input-bg-light;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    outline: none;
+    &:focus {
+      border-color: vars.$color-primary;
+    }
+  }
+
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-surface-dark;
+    border-color: vars.$color-border-dark;
+    input {
+      background-color: vars.$color-input-bg-dark;
+      border-color: vars.$color-border-dark;
+      color: vars.$color-fg-dark;
+    }
+  }
+}
+
+.sendBtn {
+  background-color: vars.$color-primary;
+  color: white;
+  border: none;
+  padding: 0 1rem;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  &:hover {
+    background-color: vars.$color-primary-hover;
+  }
+}

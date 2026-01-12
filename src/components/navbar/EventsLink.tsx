@@ -52,7 +52,7 @@ export function EventsLink() {
       href="/events"
       onClick={handleClick}
       className={`${styles.navLink} ${isActive ? styles.active : ""}`}
-      title="Wydarzenia"
+      title="Events"
     >
       <CalendarDays size={22} strokeWidth={isActive ? 2.5 : 2} />
       {hasUpcomingEvent && <span className={styles.indicator} />}

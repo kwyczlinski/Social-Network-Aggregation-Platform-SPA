@@ -1,11 +1,10 @@
-/* src/components/post/PostTopBar.module.scss */
-@use "../../styles/variables" as vars;
+@use "@/styles/variables" as vars;
 
 .topBar {
   display: flex;
   align-items: center;
-  gap: 1rem; /* spacing(2) -> 16px */
-  margin-bottom: 1rem; /* spacing(2) -> 16px */
+  gap: 1rem;
+  margin-bottom: 1rem;
 }
 
 .infoColumn {
@@ -17,19 +16,19 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  column-gap: 0.5rem; /* spacing(1) -> 8px */
-  row-gap: 0.2rem; /* Prevents overlapping if the date wraps to a second line */
+  column-gap: 0.5rem;
+  row-gap: 0.2rem;
 
   .timestamp {
-    color: #bbb; /* text.disabled light */
-    font-size: 0.75rem; // Slightly smaller on mobile
+    color: vars.$color-text-muted-light;
+    font-size: 0.75rem;
 
     @media (min-width: 768px) {
       font-size: 0.85rem;
     }
 
     :global([data-theme="dark"]) & {
-      color: #555; /* text.disabled dark */
+      color: vars.$color-text-muted-dark;
     }
   }
 }
@@ -38,7 +37,7 @@
   text-decoration: none;
   color: vars.$color-fg-light;
   font-weight: 600;
-  font-size: 1rem; /* typography.body1 */
+  font-size: 1rem;
   margin-right: 0.5rem;
   transition: opacity 0.2s;
 
@@ -53,9 +52,8 @@
 
 .visibility {
   color: vars.$color-text-muted-light;
-  font-size: 0.8rem; /* typography.caption */
+  font-size: 0.8rem;
   margin-right: 0.5rem;
-  cursor: help;
 
   :global([data-theme="dark"]) & {
     color: vars.$color-text-muted-dark;

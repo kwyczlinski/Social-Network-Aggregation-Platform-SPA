@@ -35,7 +35,7 @@ export function ToggleRelationButton({
         : db.addRelation({ session_token, targetId });
 
       if (ok) {
-        const msg = isFollowed ? "Usunięto z sieci" : "Dodano do sieci";
+        const msg = isFollowed ? "Removed from network" : "Added to network";
         if (!toastId.current) {
           toastId.current = toast(msg, {
             type: isFollowed ? "info" : "success",
@@ -49,10 +49,10 @@ export function ToggleRelationButton({
         }
         onSuccess?.(!isFollowed);
       } else {
-        toast.error("Wystąpił błąd.");
+        toast.error("An error occured.");
       }
     } catch {
-      toast.error("Błąd połączenia.");
+      toast.error("Connection error.");
     } finally {
       setLoading(false);
     }
@@ -62,11 +62,11 @@ export function ToggleRelationButton({
     if (loading)
       return (
         <>
-          <Spinner /> {isFollowed ? "Usuwanie..." : "Dodawanie..."}
+          <Spinner /> {isFollowed ? "Removing..." : "Adding..."}
         </>
       );
-    if (isFollowed) return hovered ? "Usuń z sieci" : "W Twojej sieci";
-    return "Dodaj do sieci";
+    if (isFollowed) return hovered ? "Remove" : "In your network";
+    return "Add to network";
   };
 
   return (

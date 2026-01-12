@@ -4,15 +4,13 @@ import { createContext, useEffect, useState, use } from "react";
 import { useUserCtx } from "@/contexts/UserContext";
 import { useLSEvent } from "@/hooks/useLSEvent";
 import { db } from "@/lib/db";
-import { createConversationId } from "@/lib/utils";
+import { generateId, createConversationId } from "@/lib/utils";
 import { Conversation, Message } from "@/types";
 
 type ChatContextType = {
   conversations: Conversation[];
-  send: (friendId: string, text: string) => void;
-  //   sending: boolean;
-  success: boolean;
-  activeFriendId: string | null;
+  send: (friendId: string, text: string) => boolean;
+  activeFriendId: string | undefined;
   openChat: (friendId: string) => void;
   closeChat: () => void;
 };
@@ -22,12 +20,13 @@ const ChatContext = createContext<ChatContextType | null>(null);
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { session_token, userId } = useUserCtx();
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [success, setSuccess] = useState<boolean>(false);
-  const [activeFriendId, setActiveFriendId] = useState<string | null>(null);
+  const [activeFriendId, setActiveFriendId] = useState<string | undefined>(
+    undefined
+  );
 
   useEffect(() => {
     setConversations([]);
-    setActiveFriendId(null);
+    setActiveFriendId(undefined);
 
     if (!session_token || !userId) return;
 
@@ -56,21 +55,24 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   useLSEvent(
     "chat",
     (payload: { conversationId: string; message: Message }) => {
-      setConversations((prev) =>
-        prev.map((c) => {
-          if (c.id === payload.conversationId) {
-            const shouldBeRead =
-              payload.message.senderId === userId ||
-              activeFriendId === payload.message.senderId;
-            return {
-              ...c,
-              messages: [...c.messages, payload.message],
-              isRead: shouldBeRead,
-            };
-          }
-          return c;
-        })
-      );
+      payload &&
+        setConversations((prev) =>
+          prev.map((c) => {
+            if (c.id === payload.conversationId) {
+              if (!c.messages.some((msg) => msg.id === payload.message.id)) {
+                const shouldBeRead =
+                  payload.message.senderId === userId ||
+                  activeFriendId === payload.message.senderId;
+                return {
+                  ...c,
+                  messages: [...c.messages, payload.message],
+                  isRead: shouldBeRead,
+                };
+              }
+            }
+            return c;
+          })
+        );
     }
   );
 
@@ -95,35 +97,25 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   }, [conversations, activeFriendId, session_token, userId]);
 
   const send = (friendId: string, text: string) => {
-    if (!session_token || !userId) return;
+    if (!session_token || !userId) return false;
+    // pobierz id konwersacji, gdy nie istnieje db ją utworzy
+    const convId = db.getConversation(session_token, friendId)?.id;
 
-    const conv = db.getConversation(session_token, friendId);
-
-    if (conv) {
-      const ok = db.sendMessage({
-        session_token,
-        conversationId: conv.id,
+    if (convId) {
+      const newMessage: Message = {
+        id: generateId(),
+        senderId: userId,
         text,
+        timestamp: Date.now(),
+      };
+
+      return db.sendMessage({
+        session_token,
+        conversationId: convId,
+        newMessage,
       });
-
-      if (ok) {
-        const newMessage: Message = {
-          id: Date.now().toString(), // localne ID wiadomości
-          senderId: userId,
-          text,
-          timestamp: Date.now(),
-        };
-
-        setConversations((prev) =>
-          prev.map((c) =>
-            c.id === conv.id
-              ? { ...c, messages: [...c.messages, newMessage], isRead: true }
-              : c
-          )
-        );
-        setSuccess(true);
-      }
     }
+    return false;
   };
 
   const openChat = (friendId: string) => {
@@ -151,7 +143,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   };
 
   const closeChat = () => {
-    setActiveFriendId(null);
+    setActiveFriendId(undefined);
   };
 
   return (
@@ -159,7 +151,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       value={{
         conversations,
         send,
-        success,
         activeFriendId,
         openChat,
         closeChat,

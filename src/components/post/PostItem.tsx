@@ -9,7 +9,6 @@ import styles from "./PostItem.module.scss";
 export function PostItem({ post: initialPost }: { post: Post }) {
   const { session_token } = useUserCtx();
 
-  // Guard clause for auth
   if (!session_token) return null;
 
   return (

@@ -2,16 +2,16 @@
 
 .thumbnail {
   position: relative;
-  height: 3.5rem; // h-14
+  height: 3.5rem;
   width: 3.5rem;
   margin-left: 0.75rem;
   flex-shrink: 0;
   border-radius: vars.$radius-subtle;
   cursor: pointer;
   overflow: hidden;
-  transition: all 0.2s ease-in-out;
+  transition: vars.$transition-base;
   border: 2px solid transparent;
-  background-color: #e5e7eb;
+  background-color: vars.$color-bg-light;
 
   :global([data-theme="dark"]) & {
     background-color: vars.$color-surface-dark;
@@ -44,11 +44,10 @@
   width: 100%;
   padding: 2rem;
 
-  // zamiast background-color: #000;
   background-color: vars.$color-bg-light;
 
   :global([data-theme="dark"]) & {
-    background-color: vars.$color-bg-dark; // gray-950
+    background-color: vars.$color-bg-dark;
   }
 
   img,

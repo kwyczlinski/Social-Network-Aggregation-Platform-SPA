@@ -1,6 +1,6 @@
 "use client";
 
-import { Modal } from "./Modal";
+import { Modal } from "@/components/admin/Modal";
 import styles from "./ConfirmationModal.module.scss";
 
 interface ConfirmationModalProps {

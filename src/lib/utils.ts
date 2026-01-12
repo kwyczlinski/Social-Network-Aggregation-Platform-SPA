@@ -19,7 +19,7 @@ export const createStore = <T>(key: string) => ({
   updateItem: (id: string, callback: (item: T) => void): T => {
     const items = JSON.parse(localStorage.getItem(key) || "[]") as T[];
     const item = items.find((i: any) => i.id === id);
-    if (!item) throw new Error("Not found");
+    if (!item) throw new Error("Could not update, not found");
     callback(item);
     localStorage.setItem(key, JSON.stringify(items));
     return item;

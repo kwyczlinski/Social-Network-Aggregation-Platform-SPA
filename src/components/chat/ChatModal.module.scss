@@ -1,22 +1,20 @@
-@use "../../styles/variables" as vars;
+@use "@/styles/variables" as vars;
 
 .modal {
   position: fixed;
   bottom: 24px;
-  // This pushes it exactly to the left of your 320px sidebar + a 20px gap
   right: 20px;
   width: 360px;
   height: 520px;
   display: flex;
   flex-direction: column;
 
-  background-color: white;
-  // Curves and Borders
+  background-color: vars.$color-bg-light;
   border-radius: 16px;
   border: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
   overflow: hidden;
-  z-index: 1000;
+  z-index: 4;
 
   :global([data-theme="dark"]) & {
     background-color: vars.$color-surface-dark;
@@ -24,7 +22,6 @@
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
   }
 
-  // On smaller screens, reduce right and bottom gap
   @media (max-width: vars.$breakpoint-xs) {
     right: 2px;
     bottom: 2px;
@@ -36,8 +33,9 @@
 
 .header {
   padding: 0.75rem 1rem;
-  background-color: white;
+  background-color: vars.$color-bg-light;
   border-bottom: 1px solid vars.$color-border-light;
+  color: vars.$color-fg-light;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -61,121 +59,6 @@
   padding: 4px;
   color: #9ca3af;
   &:hover {
-    color: #ef4444;
-  }
-}
-
-.messageList {
-  flex: 1;
-  overflow-y: auto;
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-
-  &::-webkit-scrollbar {
-    width: 4px;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: #ddd;
-    border-radius: 10px;
-  }
-}
-
-.msgRow {
-  display: flex;
-  flex-direction: column;
-  max-width: 80%;
-}
-
-.myMsg {
-  align-self: flex-end;
-  .bubble {
-    background-color: vars.$color-primary;
-    color: white;
-    border-radius: 18px 18px 2px 18px;
-  }
-  .time {
-    text-align: right;
-  }
-}
-
-.theirMsg {
-  align-self: flex-start;
-  .bubble {
-    background-color: #f3f4f6;
-    color: #1f2937;
-    border-radius: 18px 18px 18px 2px;
-  }
-
-  :global([data-theme="dark"]) & .bubble {
-    background-color: #374151;
-    color: #f3f4f6;
-  }
-}
-
-.senderName {
-  font-size: 10px;
-  font-weight: 600;
-  margin-bottom: 2px;
-  color: #9ca3af;
-}
-
-.bubble {
-  padding: 8px 14px;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  word-wrap: break-word;
-}
-
-.time {
-  font-size: 9px;
-  opacity: 0.6;
-  margin-top: 2px;
-  color: #9ca3af;
-}
-
-.inputArea {
-  padding: 1rem;
-  border-top: 1px solid vars.$color-border-light;
-  display: flex;
-  gap: 0.5rem;
-  background-color: white;
-
-  input {
-    flex: 1;
-    border: 1px solid #e5e7eb;
-    background-color: #f9fafb;
-    padding: 0.5rem 1rem;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    outline: none;
-    &:focus {
-      border-color: vars.$color-primary;
-    }
-  }
-
-  :global([data-theme="dark"]) & {
-    background-color: vars.$color-surface-dark;
-    border-color: vars.$color-border-dark;
-    input {
-      background-color: #1f2937;
-      border-color: #374151;
-      color: white;
-    }
-  }
-}
-
-.sendBtn {
-  background-color: vars.$color-primary;
-  color: white;
-  border: none;
-  padding: 0 1rem;
-  border-radius: 20px;
-  font-weight: 600;
-  font-size: 0.8rem;
-  cursor: pointer;
-  &:hover {
-    background-color: vars.$color-primary-hover;
+    color: vars.$color-danger;
   }
 }

@@ -37,7 +37,7 @@ const ImagePost = ({ content, link }: { content: string; link: string }) => (
   <div className={styles.postContainer}>
     <img
       src={link}
-      alt="Obrazek w poście"
+      alt="Image in post"
       className={`${styles.mediaWrapper} ${styles.image}`}
     />
     {content && (

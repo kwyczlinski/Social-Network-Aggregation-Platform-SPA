@@ -15,6 +15,7 @@ export function NotificationItem({
   markAsRead,
 }: NotificationItemProps) {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const readRef = useRef<boolean>(false);
 
   const markReadIfUnread = () => {
     if (!notification.isRead) {
@@ -25,14 +26,16 @@ export function NotificationItem({
   const handleMouseEnter = () => {
     if (!notification.isRead) {
       timerRef.current = setTimeout(() => {
-        markAsRead(notification.id);
+        readRef.current = true;
       }, 200);
     }
   };
 
   const handleMouseLeave = () => {
     if (timerRef.current) {
+      readRef.current && markAsRead(notification.id);
       clearTimeout(timerRef.current);
+      readRef.current = false;
       timerRef.current = null;
     }
   };

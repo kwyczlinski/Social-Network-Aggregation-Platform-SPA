@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import styles from "./Modal.module.scss";
 
@@ -12,6 +12,7 @@ interface ModalProps {
 
 export function Modal({ isOpen, onClose, children }: ModalProps) {
   const [mounted, setMounted] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -29,12 +30,36 @@ export function Modal({ isOpen, onClose, children }: ModalProps) {
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    const handleEsc = (e: KeyboardEvent) => {
+    if (!isOpen || !mounted) return;
+
+    const modal = modalRef.current;
+    if (!modal) return;
+
+    const canBeFocused = modal.querySelectorAll<HTMLElement>(
+      "button, input, select"
+    );
+
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Tab") {
+        if (e.shiftKey) {
+          if (document.activeElement === canBeFocused[0]) {
+            e.preventDefault();
+            canBeFocused[canBeFocused.length - 1].focus();
+          }
+        } else {
+          if (
+            document.activeElement === canBeFocused[canBeFocused.length - 1]
+          ) {
+            e.preventDefault();
+            canBeFocused[0].focus();
+          }
+        }
+      }
       if (e.key === "Escape") onClose();
     };
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
+
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
   }, [isOpen, onClose]);
 
   if (!isOpen || !mounted) return null;
@@ -44,11 +69,11 @@ export function Modal({ isOpen, onClose, children }: ModalProps) {
       className={styles.backdrop}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className={styles.modalContainer}>
+      <div className={styles.modalContainer} ref={modalRef}>
         <button
           onClick={onClose}
           className={styles.closeButton}
-          aria-label="Zamknij"
+          aria-label="Close"
         >
           <svg
             className="h-6 w-6"

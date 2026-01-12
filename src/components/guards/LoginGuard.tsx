@@ -17,7 +17,7 @@ export function LoginGuard({ children }: { children: React.ReactNode }) {
 
     const session_valid = db.validateSessionToken(session_token);
     if (!session_valid) {
-      toast.error("Sesja wygasła, zaloguj się", {
+      toast.error("Session timed out, please log in again", {
         toastId: "login-guard",
       });
       router.push("/login");
@@ -28,7 +28,7 @@ export function LoginGuard({ children }: { children: React.ReactNode }) {
     return (
       <div className={styles.fullPageLoading}>
         <Spinner />
-        <p className={styles.loadingText}>Sprawdzanie czy jesteś zalogowany</p>
+        <p className={styles.loadingText}>Checking if you are logged in</p>
       </div>
     );
   }

@@ -3,7 +3,7 @@
 import { ToastContainer as ToastifyContainer, Flip } from "react-toastify";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import "react-toastify/dist/ReactToastify.css"; // Ensure base styles are loaded
+import "react-toastify/dist/ReactToastify.css";
 
 export function ToastContainer() {
   const { resolvedTheme } = useTheme();

@@ -29,7 +29,6 @@ export function ProfilePicture({ user, size = 48 }: ProfilePictureProps) {
         height: size,
         background: bgColor,
         fontSize: `${size * 0.45}px`,
-        color: "#FFFFFF",
       }}
       title={`${user.name} ${user.surname}`}
     >

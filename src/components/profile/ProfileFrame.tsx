@@ -1,11 +1,11 @@
 "use client";
 
 import { User } from "@/types";
-import { ProfilePicture } from "./ProfilePicture";
+import { ProfilePicture } from "@/components/ProfilePicture";
 import { useUserCtx } from "@/contexts/UserContext";
 import { db } from "@/lib/db";
-import { ToggleRelationButton } from "./ToggleRelationButton";
-import { ProfileDetails } from "./ProfileDetails";
+import { ToggleRelationButton } from "@/components/profile/ToggleRelationButton";
+import { ProfileDetails } from "@/components/profile/ProfileDetails";
 import styles from "./ProfileFrame.module.scss";
 
 export function ProfileFrame({
@@ -32,9 +32,9 @@ export function ProfileFrame({
         <div className={styles.info}>
           <h1>
             {user.name}
-            {user.surname ? ` ${user.surname}` : ""}
+            {user.surname}
           </h1>
-          {user.email && <p>{user.email}</p>}
+          <p>{user.email}</p>
         </div>
         {session_token && !isSelf && (
           <div className={styles.actionWrapper}>

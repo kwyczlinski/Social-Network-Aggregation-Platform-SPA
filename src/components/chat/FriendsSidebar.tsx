@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { useChatCtx } from "@/contexts/ChatContext";
 import { useUserCtx } from "@/contexts/UserContext";
 import { db } from "@/lib/db";
-import { ProfilePicture } from "@/components/profile/ProfilePicture";
+import { ProfilePicture } from "@/components/ProfilePicture";
 import { ChatModal } from "./ChatModal";
 import styles from "./FriendsSidebar.module.scss";
 

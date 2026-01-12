@@ -1,5 +1,4 @@
-/* src/components/post/PollPost.module.scss */
-@use "../../styles/variables" as vars;
+@use "@/styles/variables" as vars;
 
 .pollWrapper {
   padding: 0;
@@ -23,9 +22,9 @@
 
 .pollQuestion {
   display: block;
-  font-size: 1.125rem; /* text-lg */
+  font-size: 1.125rem;
   font-weight: 600;
-  margin-bottom: 1.5rem; /* mb-6 */
+  margin-bottom: 1.5rem;
   text-align: center;
   line-height: 1.625;
 }
@@ -33,7 +32,7 @@
 .optionsList {
   display: flex;
   flex-direction: column;
-  gap: 1rem; /* gap-4 */
+  gap: 1rem;
   list-style: none;
   padding: 0;
 }
@@ -43,7 +42,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 1rem 1.25rem; /* py-4 px-5 */
+  padding: 1rem 1.25rem;
   min-height: 56px;
   border: 1px solid;
   border-radius: 0.5rem;
@@ -52,37 +51,37 @@
   user-select: none;
   overflow: hidden;
 
-  // Light Theme Defaults
-  border-color: #bfdbfe; // border-blue-200
-  color: #1d4ed8; // text-blue-700
+  border-color: vars.$color-primary-light;
+  color: vars.$color-primary-dark;
 
   &:hover:not(.voted) {
-    background-color: #eff6ff; // hover:bg-blue-50
+    background-color: vars.$color-input-bg-light;
     transform: scale(1.03);
-    color: #1e3a8a; // text-blue-900
+    color: vars.$color-fg-light;
   }
 
   :global([data-theme="dark"]) & {
     border-color: vars.$color-border-dark;
-    color: #93c5fd; // text-blue-200
+    color: vars.$color-primary-light;
 
     &:hover:not(.voted) {
-      background-color: #1f2937; // hover:bg-gray-800
-      color: #ffffff;
+      background-color: vars.$color-input-bg-dark;
+      color: vars.$color-fg-dark;
     }
   }
 }
 
-/* State: Selected/Voted */
 .selected {
   box-shadow: 0 2px 16px rgba(96, 165, 250, 0.4);
-  background-color: #dbeafe; // bg-blue-100
-  outline: 2px solid #60a5fa; // ring-2 ring-blue-400
+  background-color: rgba(vars.$color-primary-light, 0.3);
+  color: vars.$color-fg-light;
+  outline: 2px solid vars.$color-primary-light;
 
   :global([data-theme="dark"]) & {
     box-shadow: 0 2px 16px rgba(59, 130, 246, 0.6);
-    background-color: #082f49; // bg-blue-950
-    outline: 2px solid vars.$color-primary;
+    background-color: rgba(vars.$color-primary-dark, 0.3);
+    color: vars.$color-fg-dark;
+    outline: 2px solid vars.$color-primary-dark;
   }
 }
 

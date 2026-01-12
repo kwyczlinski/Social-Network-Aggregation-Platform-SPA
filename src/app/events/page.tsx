@@ -21,6 +21,7 @@ export default function EventsPage() {
       setEvents(db.getSocialEvents({ session_token }));
     }
 
+    // co minute sprawdź czy nie przenieść eventu do archiwum
     const timer = setInterval(() => {
       setNow(new Date());
     }, 60000);
@@ -52,7 +53,7 @@ export default function EventsPage() {
       <main className={styles.container}>
         <header>
           <h1 className={styles.sectionTitle}>
-            Nadchodzące wydarzenia <span>({upcoming.length})</span>
+            Incoming events <span>({upcoming.length})</span>
           </h1>
         </header>
 
@@ -64,14 +65,14 @@ export default function EventsPage() {
           </div>
         ) : (
           <div className={styles.empty}>
-            <p>Obecnie nie ma zaplanowanych nowych wydarzeń.</p>
+            <p>Currently there are no new events.</p>
           </div>
         )}
 
         {past.length > 0 && (
           <>
             <hr className={styles.divider} />
-            <h2 className={styles.sectionTitle}>Archiwum</h2>
+            <h2 className={styles.sectionTitle}>Archive</h2>
             <div className={styles.grid}>
               {past.map((event) => (
                 <EventCard key={event.id} event={event} isPast={true} />

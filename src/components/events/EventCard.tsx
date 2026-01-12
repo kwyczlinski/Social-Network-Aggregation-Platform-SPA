@@ -25,7 +25,7 @@ export function EventCard({ event, isPast }: EventCardProps) {
     }
   };
 
-  const eventDate = new Date(event.date).toLocaleString("pl-PL", {
+  const eventDate = new Date(event.date).toLocaleString("en-EN", {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -52,10 +52,10 @@ export function EventCard({ event, isPast }: EventCardProps) {
             isParticipating ? styles.active : ""
           }`}
         >
-          {isParticipating ? "Zrezygnuj" : "Wezmę udział"}
+          {isParticipating ? "Withdraw" : "Take part"}
         </button>
       ) : (
-        <div className={styles.finishedLabel}>Wydarzenie zakończone</div>
+        <div className={styles.finishedLabel}>Past event</div>
       )}
     </div>
   );

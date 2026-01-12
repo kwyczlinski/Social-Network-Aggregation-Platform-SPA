@@ -1,6 +1,4 @@
-/* src/components/InfiniteScroll.module.scss */
-
-@use "../styles/variables" as vars;
+@use "@/styles/variables" as vars;
 
 .itemWrapper {
   min-height: 150px;
@@ -14,7 +12,6 @@
   justify-content: center;
   width: 100%;
 
-  // Optional: Add a subtle fade-in for the spinner
   animation: fadeIn 0.3s ease-in;
 }
 

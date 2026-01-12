@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { db } from "@/lib/db";
-import { ConfirmationModal } from "./ConfirmationModal";
+import { ConfirmationModal } from "@/components/admin/ConfirmationModal";
 import styles from "./BlockButton.module.scss";
 
 interface BlockButtonProps {
@@ -21,11 +21,11 @@ export function BlockButton({
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   const handleAction = () => {
-    const nextState = !isBlocked;
+    const newState = !isBlocked;
     if (type === "user") {
-      db.setUserBlocked(id, nextState);
+      db.setUserBlocked(id, newState);
     } else {
-      db.setPostBlocked(id, nextState);
+      db.setPostBlocked(id, newState);
     }
     onBlockChange();
     setIsConfirmOpen(false);
@@ -46,10 +46,10 @@ export function BlockButton({
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={handleAction}
         variant={isBlocked ? "success" : "danger"}
-        title={isBlocked ? "Odblokować?" : "Zablokować?"}
-        confirmLabel={isBlocked ? "Odblokuj teraz" : "Zablokuj definitywnie"}
-        message={`Czy na pewno chcesz zmienić status blokady dla tego ${
-          type === "user" ? "użytkownika" : "posta"
+        title={isBlocked ? "Unblock?" : "Block?"}
+        confirmLabel={isBlocked ? "Unblock now" : "I am sure to block"}
+        message={`Are you sure you want to change block status of this ${
+          type === "user" ? "user" : "post"
         }?`}
       />
     </>

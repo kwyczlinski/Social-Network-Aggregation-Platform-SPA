@@ -50,7 +50,7 @@ export default function UserProfilePage() {
               </>
             ) : (
               <div className={`${styles.statusMessage} ${styles.error}`}>
-                Nie ma takiego użytkownika.
+                No user found.
               </div>
             )}
           </div>

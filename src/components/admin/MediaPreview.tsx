@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Post } from "@/types";
-import { Modal } from "./Modal";
+import { Modal } from "@/components/admin/Modal";
 import styles from "./MediaPreview.module.scss";
 
 export function MediaPreview({ post }: { post: Post }) {
@@ -22,7 +22,7 @@ export function MediaPreview({ post }: { post: Post }) {
             muted
             playsInline
             onLoadedData={(e) => {
-              e.currentTarget.currentTime = 0.1; // Generate preview frame
+              e.currentTarget.currentTime = 0.1;
             }}
           />
         ) : (
@@ -62,7 +62,7 @@ export function MediaPreview({ post }: { post: Post }) {
           ) : (
             <img
               src={post.link}
-              alt="Widok pełnoekranowy"
+              alt="Fullscreen view"
               className="object-contain"
             />
           )}

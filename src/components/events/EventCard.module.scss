@@ -1,7 +1,7 @@
-@use "../../styles/variables" as vars;
+@use "@/styles/variables" as vars;
 
 .card {
-  background-color: white;
+  background-color: vars.$color-bg-light;
   border: 1px solid vars.$color-border-light;
   border-radius: vars.$radius-main;
   padding: 1.5rem;
@@ -12,7 +12,7 @@
   transition: vars.$transition-base;
 
   :global([data-theme="dark"]) & {
-    background-color: vars.$color-surface-dark; // gray-900
+    background-color: vars.$color-surface-dark;
     border-color: vars.$color-border-dark;
     box-shadow: vars.$shadow-dark;
   }
@@ -24,7 +24,7 @@
 
   &.past {
     opacity: 0.8;
-    background-color: #f9fafb; // gray-50
+    background-color: vars.$color-surface-light;
     border-style: dashed;
     pointer-events: none;
 
@@ -52,13 +52,13 @@
 
 .participantCount {
   font-size: 0.75rem;
-  color: #6b7280; // gray-500
+  color: vars.$color-text-muted-light;
   background: rgba(0, 0, 0, 0.05);
   padding: 0.25rem 0.6rem;
-  border-radius: 20px;
+  border-radius: vars.$radius-main;
 
   :global([data-theme="dark"]) & {
-    background: rgba(255, 255, 255, 0.05);
+    background-color: rgba(255, 255, 255, 0.05);
     color: vars.$color-text-muted-dark;
   }
 }
@@ -68,7 +68,7 @@
   font-weight: 800;
   line-height: 1.2;
   margin: 0;
-  color: #111827;
+  color: vars.$color-fg-light;
 
   :global([data-theme="dark"]) & {
     color: vars.$color-fg-dark;
@@ -77,7 +77,7 @@
 
 .location {
   font-size: 0.875rem;
-  color: #4b5563;
+  color: vars.$color-text-muted-light;
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -94,7 +94,7 @@
   margin-top: 0.5rem;
 
   :global([data-theme="dark"]) & {
-    color: #d1d5db; // gray-300
+    color: #d1d5db;
   }
 }
 
@@ -105,11 +105,10 @@
   font-weight: 700;
   border: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: vars.$transition-base;
 
-  // Default: Join (Primary Blue)
   background-color: vars.$color-primary;
-  color: white;
+  color: vars.$color-fg-light;
 
   &:hover {
     background-color: vars.$color-primary-hover;
@@ -117,10 +116,9 @@
   }
 
   &.active {
-    // Already taking part: (Danger Red)
     background-color: transparent;
-    border: 1px solid #ef4444; // rose-500
-    color: #ef4444;
+    border: 1px solid vars.$color-danger;
+    color: vars.$color-danger;
 
     &:hover {
       background-color: rgba(239, 68, 68, 0.1);
@@ -134,12 +132,13 @@
   text-align: center;
   font-size: 0.75rem;
   font-weight: 800;
-  color: #9ca3af;
-  border: 1px solid #e5e7eb;
+  color: vars.$color-text-muted-light;
+  border: 1px solid vars.$color-border-light;
   border-radius: vars.$radius-subtle;
   text-transform: uppercase;
 
   :global([data-theme="dark"]) & {
+    color: vars.$color-text-muted-dark;
     border-color: vars.$color-border-dark;
   }
 }

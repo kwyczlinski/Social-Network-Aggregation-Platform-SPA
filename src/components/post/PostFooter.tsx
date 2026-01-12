@@ -3,7 +3,7 @@ import { useUserCtx } from "@/contexts/UserContext";
 import { useActions } from "@/hooks/useActions";
 import { useMemo, useState } from "react";
 import { db } from "@/lib/db";
-import { ProfilePicture } from "@/components/profile/ProfilePicture";
+import { ProfilePicture } from "@/components/ProfilePicture";
 import styles from "./PostFooter.module.scss";
 
 export function PostFooter() {

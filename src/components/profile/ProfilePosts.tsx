@@ -11,7 +11,7 @@ export function ProfilePosts({ userId }: { userId: string }) {
   const { state, loadMorePosts, setUserId } = usePostsCtx();
 
   useEffect(() => {
-    // Sync context to specific user
+    // aktualizacja id oglądanego profilu jeśli się zmienił
     if (userId && state.userId !== userId) {
       setUserId(userId);
       loadMorePosts({ userId });
@@ -29,7 +29,7 @@ export function ProfilePosts({ userId }: { userId: string }) {
   if (posts.length === 0) {
     return (
       <div className={styles.statusMessage}>
-        Nie znaleziono postów dla tego użytkownika.
+        This user does not have any posts.
       </div>
     );
   }

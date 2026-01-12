@@ -1,4 +1,4 @@
-@use "../../styles/variables" as vars;
+@use "@/styles/variables" as vars;
 
 .statusMessage {
   padding: 2rem;
@@ -7,7 +7,7 @@
   color: vars.$color-fg-light;
 
   :global([data-theme="dark"]) & {
-    color: vars.$color-text-muted-dark; // Matches our secondary text
+    color: vars.$color-text-muted-dark;
   }
 }
 

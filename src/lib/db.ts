@@ -79,11 +79,11 @@ const auth = {
 function ensureAdmin(session_token: string) {
   const userId = auth.getUserId(session_token);
   if (!userId) {
-    throw new Error("Nie znaleziono sesji");
+    throw new Error("No session found");
   }
   const user = UserStore.load().find((u) => u.id === userId);
   if (!user || user.role !== "ADMIN") {
-    throw new Error("Brak uprawnień – wymagany ADMIN");
+    throw new Error("Access denied");
   }
   return user;
 }
@@ -111,9 +111,9 @@ function createSession({
     (u) => u.email && u.email === normalizedEmail && u.password === password
   );
   if (!user) {
-    throw new Error("Błędny login lub hasło");
+    throw new Error("Wrong login or password");
   }
-  if (user.isBlocked) throw new Error("Konto zablokowane");
+  if (user.isBlocked) throw new Error("Account blocked, contact support team");
   const session_token = generateId();
   const expiration = Date.now() + 864e5;
   sessions.push({
@@ -129,6 +129,7 @@ function createSession({
 
 export const db = {
   isEmailUsed: isEmailUsed,
+  createSession: createSession,
 
   addUser: ({
     name,
@@ -178,11 +179,11 @@ export const db = {
   sendMessage: ({
     session_token,
     conversationId,
-    text,
+    newMessage,
   }: {
     session_token: string;
     conversationId: string;
-    text: string;
+    newMessage: Message;
   }): boolean => {
     const userId = auth.getUserId(session_token);
     if (!userId) return false;
@@ -191,19 +192,13 @@ export const db = {
     const conv = conversations.find((c) => c.id === conversationId);
     if (!conv || !conv.participantIds.includes(userId)) return false;
 
-    const message: Message = {
-      id: generateId(),
-      senderId: userId,
-      text,
-      timestamp: Date.now(),
-    };
-    conv.messages.push(message);
+    conv.messages.push(newMessage);
     conv.isRead = false;
     ConversationStore.save(conversations);
 
     db.broadcast("chat", {
       conversationId: conv.id,
-      message,
+      message: newMessage,
     });
 
     const targetId = new Array(...conv.participantIds).filter(

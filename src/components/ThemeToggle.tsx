@@ -8,13 +8,12 @@ export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
-  // Avoid hydration mismatch by only rendering after mount
   useEffect(() => setMounted(true), []);
 
   if (!mounted) return null;
 
   const isDark = resolvedTheme === "dark";
-  const label = isDark ? "Przełącz na tryb jasny" : "Przełącz na tryb ciemny";
+  const label = isDark ? "Change to light mode" : "Change to dark mode";
 
   return (
     <button
@@ -25,7 +24,7 @@ export function ThemeToggle() {
     >
       <div className={styles.innerWrapper}>
         <span className={styles.icon}>{isDark ? "🌙" : "☀️"}</span>
-        <span className={styles.label}>{isDark ? "Ciemny" : "Jasny"}</span>
+        <span className={styles.label}>{isDark ? "Dark" : "Light"}</span>
       </div>
     </button>
   );

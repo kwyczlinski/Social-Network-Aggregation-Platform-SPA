@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { useUserCtx } from "@/contexts/UserContext";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ProfilePicture } from "@/components/profile/ProfilePicture";
+import { ProfilePicture } from "@/components/ProfilePicture";
 import styles from "./RelationSuggestion.module.scss";
 
 export function RelationSuggestion() {

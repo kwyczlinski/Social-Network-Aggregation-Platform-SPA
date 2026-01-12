@@ -1,6 +1,6 @@
 "use client";
 
-import { FieldErrors, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import Link from "next/link";
@@ -47,6 +47,7 @@ export default function LoginPage() {
       router.push("/");
     } catch (error) {
       toast.error("Błąd logowania");
+      console.log(error);
     }
   };
 

@@ -6,16 +6,15 @@ import styles from "./ProfileDetails.module.scss";
 export function ProfileDetails({ user }: { user: User }) {
   const details: string[] = [];
 
-  if (user.dateOfBirth) details.push(`Data urodzenia: ${user.dateOfBirth}`);
-  if (user.phoneNumber) details.push(`Telefon: ${user.phoneNumber}`);
+  if (user.dateOfBirth) details.push(`Date of birth: ${user.dateOfBirth}`);
+  if (user.phoneNumber) details.push(`Phone number: ${user.phoneNumber}`);
 
   if (user.friendIds) {
     const count = user.friendIds.length;
-    let label = "osób";
-    if (count === 1) label = "osoba";
-    else if (count >= 2 && count <= 4) label = "osoby";
+    let label = "people";
+    if (count === 1) label = "person";
 
-    details.push(`Sieć kontaktów: ${count} ${label}`);
+    details.push(`Network size: ${count} ${label}`);
   }
 
   return (

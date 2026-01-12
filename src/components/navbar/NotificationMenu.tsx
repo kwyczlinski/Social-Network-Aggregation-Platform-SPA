@@ -28,7 +28,7 @@ export function NotificationMenu() {
         <div className={styles.dropdown}>
           <div className={styles.scrollArea}>
             {notifications.length === 0 ? (
-              <p className={styles.emptyText}>Brak powiadomień</p>
+              <p className={styles.emptyText}>No new notifications</p>
             ) : (
               notifications.map((n) => (
                 <NotificationItem

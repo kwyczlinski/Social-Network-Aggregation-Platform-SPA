@@ -17,7 +17,7 @@ export function GuestGuard({ children }: { children: React.ReactNode }) {
 
     const session_valid = db.validateSessionToken(session_token);
     if (session_valid) {
-      toast.info("Jesteś już zalogowany", {
+      toast.info("You are already logged in", {
         autoClose: 500,
         toastId: "guest-guard",
       });
@@ -31,7 +31,7 @@ export function GuestGuard({ children }: { children: React.ReactNode }) {
     return (
       <div className={styles.fullPageLoading}>
         <Spinner />
-        <p className={styles.loadingText}>Sprawdzanie czy jesteś zalogowany</p>
+        <p className={styles.loadingText}>Checking if you are logged in</p>
       </div>
     );
   }

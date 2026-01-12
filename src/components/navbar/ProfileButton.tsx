@@ -23,12 +23,12 @@ export function ProfileButton() {
   return (
     <div className={styles.container} ref={menuRef}>
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen((prev) => !prev)}
         type="button"
         className={styles.trigger}
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label="Otwórz menu profilu"
+        aria-label="Open Profile Menu"
       >
         <span style={{ fontSize: "1.125rem" }}>👤</span>
       </button>
@@ -40,7 +40,7 @@ export function ProfileButton() {
             onClick={() => setOpen(false)}
             className={styles.menuItem}
           >
-            Zobacz profil
+            See profile
           </Link>
 
           <div style={{ width: "100%" }}>
@@ -54,7 +54,7 @@ export function ProfileButton() {
             }}
             className={styles.logoutButton}
           >
-            Wyloguj się
+            Log out
           </button>
         </div>
       )}

@@ -44,12 +44,12 @@ export function Search() {
     <div className={styles.searchContainer}>
       <input
         type="search"
-        placeholder="Szukaj użytkowników..."
+        placeholder="Search users..."
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         className={styles.searchInput}
         autoComplete="off"
-        aria-label="Szukaj użytkowników"
+        aria-label="Search users"
       />
 
       {query && (

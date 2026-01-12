@@ -82,3 +82,9 @@ export interface SocialEvent {
   location: string;
   participants: string[];
 }
+
+export interface ModerationState {
+  tab: { val: "users" | "posts"; set: (v: "users" | "posts") => void };
+  onlyBlocked: { val: boolean; set: (v: boolean) => void };
+  debouncedQuery: { val: string; set: (v: string) => void };
+}

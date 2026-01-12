@@ -1,0 +1,115 @@
+@use "@/styles/variables" as vars;
+
+.resultsList {
+  margin-top: 2rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.statusState,
+.emptyState {
+  text-align: center;
+  padding: 5rem;
+  color: vars.$color-text-muted-light;
+  border: 2px dashed vars.$color-border-light;
+  border-radius: vars.$radius-main;
+
+  :global([data-theme="dark"]) & {
+    border-color: vars.$color-border-dark;
+    color: vars.$color-text-muted-dark;
+  }
+}
+
+.adminItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid vars.$color-border-light;
+  background-color: vars.$color-bg-light;
+  transition: all 0.2s;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+
+  &:hover {
+    box-shadow: vars.$shadow-main;
+    transform: translateY(-2px);
+  }
+
+  :global([data-theme="dark"]) & {
+    background-color: vars.$color-bg-dark;
+    border-color: vars.$color-border-dark;
+  }
+
+  &.blocked {
+    background-color: rgba(254, 242, 242, 0.9);
+    border-color: #fee2e2;
+
+    :global([data-theme="dark"]) & {
+      background-color: rgba(153, 27, 27, 0.2);
+      border-color: rgba(153, 27, 27, 0.2);
+    }
+  }
+}
+
+.itemInfo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  flex: 1;
+
+  @media (max-width: vars.$breakpoint-sm) {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+}
+
+.textData {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+
+  @media (max-width: vars.$breakpoint-sm) {
+    width: 100%;
+  }
+}
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.blockBadge {
+  background-color: vars.$color-danger;
+  color: white;
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  font-weight: 900;
+}
+
+.primaryText {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.idText {
+  font-size: 10px;
+  color: vars.$color-text-muted-light;
+
+  :global([data-theme="dark"]) & {
+    color: vars.$color-text-muted-dark;
+  }
+}

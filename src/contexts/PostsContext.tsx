@@ -1,12 +1,6 @@
 "use client";
 
-import React, {
-  createContext,
-  useReducer,
-  use,
-  useCallback,
-  useMemo,
-} from "react";
+import React, { createContext, use, useCallback, useMemo } from "react";
 import { usePostsReducer } from "@/contexts/reducers/postsReducer";
 import { Post } from "@/types";
 import { useUserCtx } from "@/contexts/UserContext";

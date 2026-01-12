@@ -22,12 +22,12 @@ describe("ProfileButton", () => {
     render(<ProfileButton />);
 
     // menu nie jest otwarte podstawowo
-    expect(screen.queryByText("Wyloguj się")).not.toBeInTheDocument();
+    expect(screen.queryByText("Log out")).not.toBeInTheDocument();
 
     // tu działa tekst z aria-label
-    await user.click(screen.getByLabelText(/Otwórz menu profilu/i));
+    await user.click(screen.getByLabelText(/open profile menu/i));
 
-    const logoutBtn = screen.getByText("Wyloguj się");
+    const logoutBtn = screen.getByText("Log out");
     expect(logoutBtn).toBeInTheDocument();
 
     await user.click(logoutBtn);
@@ -37,14 +37,14 @@ describe("ProfileButton", () => {
   it("powinien przejść do profilu użytkownika", async () => {
     render(<ProfileButton />);
 
-    await user.click(screen.getByLabelText(/Otwórz menu profilu/i));
+    await user.click(screen.getByLabelText(/open profile menu/i));
 
-    const viewProfileLink = screen.getByRole("link", { name: "Zobacz profil" });
+    const viewProfileLink = screen.getByRole("link", { name: "See profile" });
     expect(viewProfileLink).toHaveAttribute("href", "/profile/123");
 
     await user.click(viewProfileLink);
 
     // Po kliknięciu menu powinno być zamknięte, a "Wyloguj się" nie widoczne
-    expect(screen.queryByText("Wyloguj się")).not.toBeInTheDocument();
+    expect(screen.queryByText("Log out")).not.toBeInTheDocument();
   });
 });

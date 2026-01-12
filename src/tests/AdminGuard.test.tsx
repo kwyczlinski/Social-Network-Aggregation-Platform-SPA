@@ -34,12 +34,12 @@ describe("AdminGuard", () => {
 
     render(
       <AdminGuard>
-        <div data-testid="admin-content">Tajny Panel</div>
+        <div data-testid="admin-content">Secret Panel</div>
       </AdminGuard>
     );
 
     expect(screen.getByTestId("admin-content")).toBeDefined();
-    expect(screen.getByText("Tajny Panel")).toBeDefined();
+    expect(screen.getByText("Secret Panel")).toBeDefined();
   });
 
   it("powinien wywołać notFound(), gdy użytkownik nie jest zalogowany jako admin", () => {
@@ -52,7 +52,7 @@ describe("AdminGuard", () => {
 
     render(
       <AdminGuard>
-        <div>Tajny Panel</div>
+        <div>Secret Panel</div>
       </AdminGuard>
     );
 
@@ -68,7 +68,7 @@ describe("AdminGuard", () => {
 
     const { container } = render(
       <AdminGuard>
-        <div>Tajny Panel</div>
+        <div>Secret Panel</div>
       </AdminGuard>
     );
 

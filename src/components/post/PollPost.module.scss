@@ -89,25 +89,21 @@
   opacity: 0.9;
 }
 
-/* The Histogram Progress Bar */
 .progressBar {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  // We now control width via a CSS variable for smoother animation
   width: var(--poll-bar-width, 0%);
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   min-width: 0;
 
-  // Use your blue variable and give alpha with SCSS rgba()
   background: rgba(vars.$color-primary, 0.15);
 
   :global([data-theme="dark"]) & {
-    background: rgba(vars.$color-primary, 0.25);
+    background-color: rgba(vars.$color-primary, 0.25);
   }
 
-  // Glow edge accent on fill progress
   &::after {
     content: "";
     position: absolute;
@@ -122,7 +118,6 @@
   }
 }
 
-/* Content inside the option */
 .optionContent {
   position: relative;
   z-index: 2;

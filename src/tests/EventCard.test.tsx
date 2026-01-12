@@ -45,7 +45,7 @@ describe("EventCard", () => {
   it("powinien wywołać funkcję dołączania po kliknięciu przycisku", () => {
     render(<EventCard event={mockNewEvent} isPast={false} />);
 
-    const button = screen.getByRole("button", { name: /wezmę udział/i });
+    const button = screen.getByRole("button", { name: /take part/i });
     fireEvent.click(button);
 
     expect(db.takePartInSocialEvent).toBeCalled();
@@ -54,7 +54,7 @@ describe("EventCard", () => {
   it("powinien wywołać funkcję zrezygnowania po kliknięciu przycisku", () => {
     render(<EventCard event={mockEvent} isPast={false} />);
 
-    const button = screen.getByRole("button", { name: /Zrezygnuj/i });
+    const button = screen.getByRole("button", { name: /withdraw/i });
     fireEvent.click(button);
 
     expect(db.withdrawFromSocialEvent).toBeCalled();

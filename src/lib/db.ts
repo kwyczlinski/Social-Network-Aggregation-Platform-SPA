@@ -113,7 +113,7 @@ function createSession({
   if (!user) {
     throw new Error("Wrong login or password");
   }
-  if (user.isBlocked) throw new Error("Account blocked, contact support team");
+  if (user.isBlocked) throw new Error("Account blocked, contact support");
   const session_token = generateId();
   const expiration = Date.now() + 864e5;
   sessions.push({
@@ -455,9 +455,7 @@ export const db = {
       db.addNotification({
         recipientId: targetId,
         senderId: userId,
-        message: `${user.name} zaczął${
-          user.name.endsWith("a") ? "a" : ""
-        } Cię obserwować`,
+        message: `${user.name} started following you`,
         type: "FOLLOW",
       });
     }
@@ -467,24 +465,27 @@ export const db = {
       user.followedIds.includes(targetId) &&
       target.followedIds.includes(userId)
     ) {
-      if (!user.friendIds.includes(targetId)) {
-        user.friendIds.push(targetId);
-        db.addNotification({
-          recipientId: targetId,
-          senderId: userId,
-          message: `${user.name} i Ty jesteście teraz znajomymi`,
-          type: "FRIEND",
-        });
-      }
-      if (!target.friendIds.includes(userId)) {
-        target.friendIds.push(userId);
-        db.addNotification({
-          recipientId: userId,
-          senderId: targetId,
-          message: `${target.name} i Ty jesteście teraz znajomymi`,
-          type: "FRIEND",
-        });
-      }
+      user.friendIds = user.followedIds.filter((id) => id !== targetId);
+      target.friendIds = target.followedIds.filter((id) => id !== userId);
+
+      // if (!user.friendIds.includes(targetId)) {
+      user.friendIds.push(targetId);
+      db.addNotification({
+        recipientId: targetId,
+        senderId: userId,
+        message: `You and ${user.name} are now friends`,
+        type: "FRIEND",
+      });
+      // }
+      // if (!target.friendIds.includes(userId)) {
+      target.friendIds.push(userId);
+      db.addNotification({
+        recipientId: userId,
+        senderId: targetId,
+        message: `You and ${target.name} are now friends`,
+        type: "FRIEND",
+      });
+      // }
     }
 
     UserStore.save(all);
@@ -510,7 +511,7 @@ export const db = {
     let changed = false;
 
     if (
-      user.friendIds.includes(targetId) &&
+      user.friendIds.includes(targetId) ||
       target.friendIds.includes(userId)
     ) {
       user.friendIds = user.friendIds.filter((id) => id !== targetId);
@@ -521,7 +522,7 @@ export const db = {
       db.addNotification({
         recipientId: targetId,
         senderId: userId,
-        message: `${user.name} nie jest już Twoim znajomym`,
+        message: `${user.name} is no longer your friend`,
         type: "FRIEND",
       });
     }
@@ -636,9 +637,7 @@ export const db = {
       db.addNotification({
         recipientId: post.authorId,
         senderId: userId,
-        message: `${user.name} polubił${
-          user.name.endsWith("a") ? "a" : ""
-        } Twój post`,
+        message: `${user.name} liked your post`,
         type: "LIKE",
       });
 
@@ -675,9 +674,7 @@ export const db = {
       db.addNotification({
         recipientId: post.authorId,
         senderId: userId,
-        message: `${user.name} skomentował${
-          user.name.endsWith("a") ? "a" : ""
-        } Twój post`,
+        message: `${user.name} commented on your post`,
         type: "COMMENT",
       });
 

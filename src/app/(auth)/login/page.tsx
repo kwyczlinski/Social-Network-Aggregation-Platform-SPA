@@ -45,8 +45,10 @@ export default function LoginPage() {
       setUser({ session_token, userId });
       toast.success("Logged in successfully", { toastId: "guest-guard" });
       router.push("/");
-    } catch (error) {
-      toast.error("Błąd logowania");
+    } catch (error: any) {
+      error?.message
+        ? toast.error(error.message)
+        : toast.error("Błąd logowania");
       console.log(error);
     }
   };
